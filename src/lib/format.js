@@ -19,8 +19,8 @@ export function formatDateTime(value) {
 // (Cuci Helm — services carry requires_vehicle, see migration 006) has a null
 // plate, and the treatment code is no help either: it lives in the database
 // and on the receipt, never on the helmet. What identifies that job is whose
-// it is. customer_name has been NOT NULL since migration 007, so the code is
-// only ever reached as a guard.
+// it is. customer_name is optional since migration 025, so a helmet ticket
+// with no name falls back to the treatment code.
 export function ticketLabel(treatment) {
   return treatment.plate_number || treatment.customer_name || treatment.treatment_code
 }

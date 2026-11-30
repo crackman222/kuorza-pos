@@ -4,6 +4,13 @@ import { suggestUsername, isValidUsername } from '../lib/username'
 import { useAuth } from '../context/useAuth'
 import { ROLES, ROLE_LABELS, isAdmin } from '../lib/roles'
 import { useLanguage } from '../context/useLanguage'
+import { BUSINESS_DAY_START_HOUR, BUSINESS_DAY_END_HOUR } from '../lib/dateRange'
+
+// Per-person shift (display only); defaults to the whole business day.
+const pad = (h) => String(h).padStart(2, '0')
+const shiftLabel = (w) =>
+  `${pad(w.shift_start ?? BUSINESS_DAY_START_HOUR)}.00–${pad(w.shift_end ?? BUSINESS_DAY_END_HOUR)}.00`
+const validHour = (h) => Number.isInteger(h) && h >= 0 && h <= 23
 
 // One roster since migration 009: field workers and office staff are all
 // rows in `profiles` now. What separates them is `role` (what they can open)
@@ -105,6 +112,7 @@ function StaffSection({ workers, onChanged, onError }) {
             <span>{t('Nama')}</span>
             <span>{t('Telepon')}</span>
             <span>{t('Peran')}</span>
+            <span>{t('Shift')}</span>
             <span>{t('Akun')}</span>
             <span>{t('Status')}</span>
             <span></span>
@@ -126,6 +134,7 @@ function StaffSection({ workers, onChanged, onError }) {
                 <span className="riwayat-plate">{w.full_name}</span>
                 <span>{w.phone || '-'}</span>
                 <span>{t(ROLE_LABELS[w.role] || w.role)}</span>
+                <span>{shiftLabel(w)}</span>
                 <span className="staf-username">{w.username || t('Tanpa akun')}</span>
                 <span className={`status-badge ${w.is_active ? 'status-closed' : 'status-voided'}`}>
                   {w.is_active ? t('Aktif') : t('Nonaktif')}
@@ -375,6 +384,8 @@ function EditStaffRow({ worker, onSaved, onCancel, onError }) {
   const [fullName, setFullName] = useState(worker.full_name)
   const [phone, setPhone] = useState(worker.phone || '')
   const [role, setRole] = useState(worker.role)
+  const [shiftStart, setShiftStart] = useState(String(worker.shift_start ?? BUSINESS_DAY_START_HOUR))
+  const [shiftEnd, setShiftEnd] = useState(String(worker.shift_end ?? BUSINESS_DAY_END_HOUR))
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSave() {
@@ -383,9 +394,19 @@ function EditStaffRow({ worker, onSaved, onCancel, onError }) {
       onError('Nama wajib diisi')
       return
     }
+    if (!validHour(Number(shiftStart)) || !validHour(Number(shiftEnd)) || shiftStart === '' || shiftEnd === '') {
+      onError('Jam shift harus 0–23')
+      return
+    }
     setSubmitting(true)
     try {
-      await updateWorker(worker.id, { fullName: fullName.trim(), phone: phone.trim() || null, role })
+      await updateWorker(worker.id, {
+        fullName: fullName.trim(),
+        phone: phone.trim() || null,
+        role,
+        shiftStart: Number(shiftStart),
+        shiftEnd: Number(shiftEnd),
+      })
       onSaved()
     } catch {
       onError('Gagal menyimpan perubahan')
@@ -412,6 +433,27 @@ function EditStaffRow({ worker, onSaved, onCancel, onError }) {
         <option value={ROLES.STAFF}>{t(ROLE_LABELS[ROLES.STAFF])}</option>
         <option value={ROLES.SUPERVISOR}>{t(ROLE_LABELS[ROLES.SUPERVISOR])}</option>
       </select>
+      <span className="staf-shift-inputs">
+        <input
+          type="number"
+          min="0"
+          max="23"
+          value={shiftStart}
+          onChange={(e) => setShiftStart(e.target.value)}
+          disabled={submitting}
+          aria-label={t('Jam mulai')}
+        />
+        –
+        <input
+          type="number"
+          min="0"
+          max="23"
+          value={shiftEnd}
+          onChange={(e) => setShiftEnd(e.target.value)}
+          disabled={submitting}
+          aria-label={t('Jam selesai')}
+        />
+      </span>
       <span className="staf-username">{worker.username || t('Tanpa akun')}</span>
       <span />
       <span className="staf-row-actions">

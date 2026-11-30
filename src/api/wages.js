@@ -81,8 +81,8 @@ function splitEvenly(amount, parts) {
   return Array.from({ length: parts }, (_, i) => base + (i < remainder ? 1 : 0))
 }
 
-// What each vehicle's wash staff earned that day: every service line on the
-// ticket (never shelf items) pays its own fixed wage times quantity. Keyed
+// What each vehicle's wash staff earned that day, from finished tickets only
+// (selesai/closed): every service line on the ticket (never shelf items) pays its own fixed wage times quantity. Keyed
 // by staff *name*, the same way getWorkerOrderCounts() tallies wash counts:
 // wash_staff is a comma-separated text snapshot, not a live FK. A shared
 // wash splits each line's wage (and its sale value) evenly between the names
@@ -96,7 +96,8 @@ async function getServiceEarningsByName(date) {
       .select('wash_staff, treatment_items(service_name, quantity, subtotal, shelf_item_id)')
       .gte('created_at', start.toISOString())
       .lt('created_at', end.toISOString())
-      .neq('status', 'voided'),
+      // Wages only count once the wash is finished, not when the ticket is made.
+      .in('status', ['selesai', 'closed']),
   ])
   if (treatmentsResult.error) throw treatmentsResult.error
 

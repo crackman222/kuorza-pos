@@ -33,7 +33,7 @@ function json(body, status = 200) {
 // the typed username the same way, so the account is only reachable if the
 // two agree.
 function buildLoginEmail(username) {
-  return `${username.trim().toLowerCase()}@nineteendetails.internal`
+  return `${username.trim().toLowerCase()}@kuorza.app`
 }
 
 Deno.serve(async (req) => {

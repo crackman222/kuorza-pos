@@ -6,7 +6,7 @@ import { extractFunctionErrorMessage } from '../lib/functionError'
 // profiles.username — a stable handle set once — rather than from full_name,
 // so correcting someone's name can't lock them out of their own account.
 export function buildLoginEmail(username) {
-  return `${username.trim().toLowerCase()}@nineteendetails.internal`
+  return `${username.trim().toLowerCase()}@kuorza.app`
 }
 
 // Name-only roster of active people — backed by the active_staff_names view,

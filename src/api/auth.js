@@ -107,10 +107,10 @@ export async function createWorkerLogin({ profileId, fullName, username, phone, 
   return data
 }
 
-export async function updateWorker(id, { fullName, phone, role }) {
+export async function updateWorker(id, { fullName, phone, role, shiftStart, shiftEnd }) {
   const { error } = await supabase
     .from('profiles')
-    .update({ full_name: fullName, phone, role })
+    .update({ full_name: fullName, phone, role, shift_start: shiftStart, shift_end: shiftEnd })
     .eq('id', id)
   if (error) throw error
 }

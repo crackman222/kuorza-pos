@@ -188,10 +188,11 @@ move stock, managing it must not be possible any other way.
 One row per vehicle visit. Core entity of the system.
 - id bigint PK
 - treatment_code text UNIQUE
-- customer_name text, NOT NULL — required by the ticket form
-- customer_phone text, NOT NULL — same; rows created before this rule were
-  backfilled with generated placeholder names/numbers (migration 007), so
-  older customer contacts are not real data
+- customer_name text, nullable — optional on the ticket form since
+  migration 025 (was NOT NULL from 007 to 024)
+- customer_phone text, nullable — same; rows created under the 007 rule were
+  backfilled with generated placeholder names/numbers, so older customer
+  contacts are not real data
 - plate_number text, nullable — null when no service on the ticket
   requires a vehicle
 - treatment_type text, nullable — the vehicle's brand as typed by staff
@@ -584,3 +585,19 @@ All SQL migrations have been run against the Supabase project in order:
   live income, but the stored snapshot never moves. The wage amount recorded
   by `pay_wage` is sent by the client (the database can't see wages); the
   page flags a payout whose wage has since changed
+- 024_require_promo_proof — promo eligibility photo. A ticket with a service
+  line sold below list price (`shelf_item_id is null and unit_price <
+  normal_unit_price`, helper `treatment_has_promo()`) can't become 'closed'
+  without a `photos` row of `photo_type = 'bukti_promo'`
+  (`treatments_require_promo_proof` trigger). Taken on Transaksi Baru when the
+  Promo box is ticked (camera only), uploaded through `upload-wash-proof` with
+  `kind=promo` right after `create_treatment()`; Detail Transaksi and the
+  queue card offer a retake when the upload failed. Mirrors
+  `needsPromoProof()` in `src/api/treatments.js`. Only tickets created after
+  024 are held to it: `treatments.requires_promo_proof` was added false for
+  existing rows, default true for new ones. Applied to dev; prod pending
+- 025_optional_customer_contact — `customer_name`/`customer_phone` made
+  nullable; `create_treatment()` no longer requires them (blanks stored as
+  null) and instead requires plate number **and** vehicle brand whenever any
+  service on the ticket has `requires_vehicle`. Transaksi Baru validates the
+  same per vehicle. Applied to dev; prod pending

@@ -27,7 +27,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-ENV_FILE=.env.dump.local
+ENV_FILE=.env.local
 read_var() {
   [ -f "$ENV_FILE" ] || return 0
   grep -E "^$1=" "$ENV_FILE" | head -1 | cut -d= -f2- | tr -d '\r"'"'"
@@ -40,7 +40,7 @@ if [ -z "$SOURCE_DB_URL" ]; then
 fi
 
 pg_dump17() {
-  docker run --rm -i postgres:17-alpine pg_dump "$SOURCE_DB_URL" "$@"
+  pg_dump "$SOURCE_DB_URL" "$@"
 }
 
 mkdir -p supabase/migrations supabase/seed

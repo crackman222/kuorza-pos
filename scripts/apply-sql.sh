@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 file="${1:?usage: bash scripts/apply-sql.sh <file.sql>}"
 [ -f "$file" ] || { echo "No such file: $file" >&2; exit 1; }
 
-ENV_FILE=.env.dump.local
+ENV_FILE=.env.local
 if [ -z "${TARGET_DB_URL:-}" ] && [ -f "$ENV_FILE" ]; then
   TARGET_DB_URL=$(grep -E '^TARGET_DB_URL=' "$ENV_FILE" | head -1 | cut -d= -f2- | tr -d '\r"'"'")
 fi
@@ -23,7 +23,7 @@ host=$(printf '%s' "$TARGET_DB_URL" | sed -E 's#^[^@]*@([^/]*)/.*#\1#')
 user=$(printf '%s' "$TARGET_DB_URL" | sed -E 's#^[a-z]+://([^:]*):.*#\1#')
 echo "Applying $file to $user@$host"
 
-docker run --rm -i postgres:17-alpine \
-  psql "$TARGET_DB_URL" -v ON_ERROR_STOP=1 --single-transaction -q < "$file"
+
+psql "$TARGET_DB_URL" -v ON_ERROR_STOP=1 --single-transaction -q < "$file"
 
 echo "Applied."

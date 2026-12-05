@@ -2154,6 +2154,8 @@ body.service-menu-open .worker-content {
   animation: modal-pop-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   width: 100%;
   max-width: 380px;
+  max-height: 100%;
+  overflow-y: auto;
   background: var(--pos-surface);
   border: 1px solid rgba(var(--pos-ink), 0.08);
   border-radius: 14px;

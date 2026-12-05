@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { getTreatmentDetail } from '../api'
+import { getTreatmentDetail, isPromoLine } from '../api'
 import { formatRupiah, formatDateTime } from '../lib/format'
 import { useLanguage } from '../context/useLanguage'
 
@@ -67,7 +67,15 @@ export default function Struk() {
               <span>
                 {item.service_name} x{item.quantity}
               </span>
-              <span>{formatRupiah(item.subtotal)}</span>
+              {isPromoLine(item) ? (
+                <span style={{ textAlign: 'right' }}>
+                  <s style={{ opacity: 0.6 }}>{formatRupiah(item.normal_unit_price * item.quantity)}</s>
+                  <br />
+                  {formatRupiah(item.subtotal)}
+                </span>
+              ) : (
+                <span>{formatRupiah(item.subtotal)}</span>
+              )}
             </div>
           ))}
         </div>

@@ -106,13 +106,13 @@ export default function Antrian() {
   // Payment verification from the queue card. Throws back to the card so
   // the error shows inside the payment modal; the queue is reloaded either
   // way, since a failed proof upload can still leave the payment recorded.
-  async function handlePay(treatment, { paymentMethod, proofFile, proofOnly }) {
+  async function handlePay(treatment, { paymentMethod, proofFile, proofOnly, priceMode, promoProofFile }) {
     setBusyId(treatment.id)
     try {
       if (proofOnly) {
         await uploadPaymentProofPhoto(treatment.id, proofFile)
       } else {
-        await recordVerifiedPayment(treatment.id, { paymentMethod, proofFile })
+        await recordVerifiedPayment(treatment.id, { paymentMethod, proofFile, priceMode, promoProofFile })
       }
     } finally {
       await loadQueue()

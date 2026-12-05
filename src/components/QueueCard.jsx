@@ -67,10 +67,10 @@ export function QueueCard({ treatment, statusLabel, hasPhoto, busy, onUploaded, 
     uploadFn: uploadPromoProofPhoto,
   })
 
-  async function handlePay({ paymentMethod, proofFile }) {
+  async function handlePay(payment) {
     setPayError('')
     try {
-      await onPay(treatment, { paymentMethod, proofFile, proofOnly: payMode === 'proof' })
+      await onPay(treatment, { ...payment, proofOnly: payMode === 'proof' })
       setPayMode(null)
     } catch (err) {
       setPayError(err.message || 'Gagal menyimpan pembayaran')
@@ -222,6 +222,8 @@ export function QueueCard({ treatment, statusLabel, hasPhoto, busy, onUploaded, 
       {payMode && (
         <PaymentModal
           total={treatment.total}
+          items={treatment.treatment_items}
+          hasPromoProof={treatment.hasPromoProof}
           busy={busy}
           error={payError}
           proofOnly={payMode === 'proof'}

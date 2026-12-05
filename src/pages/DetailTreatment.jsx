@@ -17,6 +17,7 @@ import {
   getPromoProofPhoto,
   uploadPromoProofPhoto,
   needsPromoProof,
+  isPromoLine,
 } from '../api'
 import { useWashProofUpload } from '../components/useWashProofUpload'
 import { PaymentModal } from '../components/PaymentModal'
@@ -114,6 +115,16 @@ export default function DetailTreatment() {
     onError: setPhotoError,
   })
 
+  const paymentProof = useWashProofUpload({
+    treatmentId: id,
+    uploadFn: uploadPaymentProofPhoto,
+    onUploaded: () => {
+      setPhotoError('')
+      load()
+    },
+    onError: setPhotoError,
+  })
+
   useEffect(() => {
     load()
   }, [load])
@@ -130,14 +141,14 @@ export default function DetailTreatment() {
   // Errors stay inside the payment modal rather than replacing the whole
   // screen. Reload either way: a failed proof upload can still leave the
   // payment itself recorded.
-  async function handlePay({ paymentMethod, proofFile }) {
+  async function handlePay({ paymentMethod, proofFile, priceMode, promoProofFile }) {
     setBusy(true)
     setPayError('')
     try {
       if (payMode === 'proof') {
         await uploadPaymentProofPhoto(id, proofFile)
       } else {
-        await recordVerifiedPayment(id, { paymentMethod, proofFile })
+        await recordVerifiedPayment(id, { paymentMethod, proofFile, priceMode, promoProofFile })
       }
       setPayMode(null)
     } catch (err) {
@@ -375,18 +386,30 @@ export default function DetailTreatment() {
         {isPaid && treatment.payment.payment_method !== 'cash' && (
           <div className="struk-row">
             <span>{t('Bukti Bayar')}</span>
-            {paymentProofUrl ? (
-              <button
-                type="button"
-                className="wash-proof-thumb-btn"
-                onClick={() => setLightboxUrl(paymentProofUrl)}
-                aria-label={t('Perbesar bukti pembayaran')}
-              >
-                <img src={paymentProofUrl} alt={t('Bukti pembayaran')} className="wash-proof-thumb" />
-              </button>
-            ) : (
-              <span>{t('Belum ada foto')}</span>
-            )}
+            <span className="detail-promo-proof">
+              {paymentProofUrl ? (
+                <button
+                  type="button"
+                  className="wash-proof-thumb-btn"
+                  onClick={() => setLightboxUrl(paymentProofUrl)}
+                  aria-label={t('Perbesar bukti pembayaran')}
+                >
+                  <img src={paymentProofUrl} alt={t('Bukti pembayaran')} className="wash-proof-thumb" />
+                </button>
+              ) : (
+                <span>{t('Belum ada foto')}</span>
+              )}
+              {!isFinal && (
+                <button
+                  type="button"
+                  className="wash-proof-btn"
+                  onClick={paymentProof.open}
+                  disabled={busy || paymentProof.uploading}
+                >
+                  {paymentProof.uploading ? '…' : paymentProofUrl ? `📷 ${t('Ulangi Foto')}` : `📷 ${t('Foto')}`}
+                </button>
+              )}
+            </span>
           </div>
         )}
 
@@ -397,7 +420,15 @@ export default function DetailTreatment() {
               <span>
                 {item.service_name} x{item.quantity}
               </span>
-              <span>{formatRupiah(item.subtotal)}</span>
+              {isPromoLine(item) ? (
+                <span style={{ textAlign: 'right' }}>
+                  <s style={{ opacity: 0.6 }}>{formatRupiah(item.normal_unit_price * item.quantity)}</s>
+                  <br />
+                  {formatRupiah(item.subtotal)}
+                </span>
+              ) : (
+                <span>{formatRupiah(item.subtotal)}</span>
+              )}
             </div>
           ))}
         </div>
@@ -516,6 +547,8 @@ export default function DetailTreatment() {
       {payMode && (
         <PaymentModal
           total={treatment.total}
+          items={treatment.items}
+          hasPromoProof={hasPromoPhoto}
           busy={busy}
           error={payError}
           proofOnly={payMode === 'proof'}
@@ -530,6 +563,7 @@ export default function DetailTreatment() {
 
       {washProof.capture}
       {promoProof.capture}
+      {paymentProof.capture}
 
       {lightboxUrl && (
         <div className="photo-lightbox-overlay" onClick={() => setLightboxUrl(null)}>

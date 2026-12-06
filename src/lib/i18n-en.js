@@ -213,6 +213,7 @@ export const en = {
   "Bayar Sekarang": "Pay Now",
   "Bayar & Selesai": "Pay & Finish",
   "Periksa detail sebelum pembayaran.": "Check the details before payment.",
+  "Pembayaran tercatat, tapi foto bukti promo gagal diunggah — ulangi dari antrian": "Payment recorded, but the promo proof photo failed to upload — retry from the queue",
   "Pembayaran tercatat, tapi foto bukti gagal diunggah — ulangi dari antrian": "Payment recorded, but the proof photo failed to upload — retry from the queue",
   "Pembayaran tercatat, tapi transaksi gagal ditutup — tutup dari antrian": "Payment recorded, but the transaction failed to close — close it from the queue",
 

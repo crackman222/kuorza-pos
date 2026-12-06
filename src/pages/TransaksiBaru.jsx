@@ -4,7 +4,7 @@ import {
   getActiveServices,
   getAvailableShelfItems,
   getActiveProfiles,
-  createTreatmentWithPromoProof,
+  createTreatment,
   checkoutTreatment,
 } from '../api'
 import { ServicePicker } from '../components/ServicePicker'
@@ -13,10 +13,8 @@ import { StaffPicker } from '../components/StaffPicker'
 import { MultiStaffPicker } from '../components/MultiStaffPicker'
 import { MissingFieldsModal } from '../components/MissingFieldsModal'
 import { PaymentModal } from '../components/PaymentModal'
-import { CameraCapture } from '../components/CameraCapture'
-import { isCameraSupported } from '../lib/camera'
 import { formatRupiah } from '../lib/format'
-import { hasPromo, PRICE_MODES } from '../lib/servicePrice'
+import { PRICE_MODES } from '../lib/servicePrice'
 import { findDefaultQcStaff } from '../lib/staffDefaults'
 import { useAuth } from '../context/useAuth'
 import { isStaff } from '../lib/roles'
@@ -232,47 +230,6 @@ function StaffFields({ washStaff, setWashStaff, qcStaff, setQcStaff }) {
   )
 }
 
-// Custom discount input — disabled: new tickets no longer take a manual
-// discount (the promo checkbox is the only price reduction).
-// Kept commented out in case it's wanted back.
-// function DiscountFields({
-//   discountType,
-//   setDiscountType,
-//   discountInput,
-//   setDiscountInput,
-// }) {
-//   const { t } = useLanguage()
-//   return (
-//     <div className="ticket-discount">
-//       <label>
-//         {t('Diskon')}
-//         <select
-//           value={discountType}
-//           onChange={(e) => {
-//             // A number typed as a percentage means something completely
-//             // different in Rupiah, so don't carry it across.
-//             setDiscountType(e.target.value)
-//             setDiscountInput('')
-//           }}
-//         >
-//           <option value="percent">{t('Persentase (%)')}</option>
-//           <option value="nominal">{t('Nominal (Rp)')}</option>
-//         </select>
-//       </label>
-//       <input
-//         type="number"
-//         min="0"
-//         max={discountType === 'percent' ? 100 : undefined}
-//         inputMode="numeric"
-//         value={discountInput}
-//         onChange={(e) => setDiscountInput(e.target.value)}
-//         placeholder={discountType === 'percent' ? t('Contoh: 10') : t('Contoh: 20000')}
-//         aria-label={discountType === 'percent' ? t('Diskon dalam persen') : t('Diskon dalam Rupiah')}
-//       />
-//     </div>
-//   )
-// }
-
 function NotesField({ notes, setNotes }) {
   const { t } = useLanguage()
   return (
@@ -287,18 +244,7 @@ function NotesField({ notes, setNotes }) {
   )
 }
 
-function TicketSummary({
-  subtotal,
-  total,
-  hasPromoLines,
-  usePromo,
-  promoSaving,
-  onTogglePromo,
-  promoProofUrl,
-  promoProofInvalid,
-  onTakePromoProof,
-  /* discountValue, */
-}) {
+function TicketSummary({ subtotal, total }) {
   const { t } = useLanguage()
   return (
     <div className="transaksi-summary">
@@ -306,45 +252,6 @@ function TicketSummary({
         <span>{t('Subtotal')}</span>
         <span>{formatRupiah(subtotal)}</span>
       </div>
-      {hasPromoLines && (
-        <div className="transaksi-promo-row">
-          <label className="transaksi-promo-check">
-            <input
-              type="checkbox"
-              checked={usePromo}
-              onChange={(e) => onTogglePromo(e.target.checked)}
-            />
-            {t('Promo')}
-          </label>
-          {usePromo && (
-            <span className="transaksi-promo-saving">-{formatRupiah(promoSaving)}</span>
-          )}
-        </div>
-      )}
-      {/* A promo price needs proof the customer qualifies for it (migration
-          024) — camera only, same as the other proof photos. */}
-      {hasPromoLines && usePromo && (
-        <div
-          className={`transaksi-promo-proof ${promoProofInvalid ? 'is-invalid' : ''}`}
-          data-field="promoProof"
-        >
-          <span className="transaksi-promo-proof-hint">
-            {t('Foto bukti pelanggan berhak mendapat promo.')}
-          </span>
-          {promoProofUrl && (
-            <img src={promoProofUrl} alt={t('Bukti promo')} className="transaksi-promo-proof-img" />
-          )}
-          <button type="button" className="btn-secondary" onClick={onTakePromoProof}>
-            📷 {promoProofUrl ? t('Ulangi Foto') : t('Foto Bukti Promo')}
-          </button>
-        </div>
-      )}
-      {/* Discount row — disabled along with DiscountFields.
-      <div>
-        <span>{t('Diskon')}</span>
-        <span>{formatRupiah(discountValue)}</span>
-      </div>
-      */}
       <div className="transaksi-total">
         <span>{t('Total')}</span>
         <span>{formatRupiah(total)}</span>
@@ -371,15 +278,7 @@ export default function TransaksiBaru() {
   const [customerPhone, setCustomerPhone] = useState('')
   // Brands by vehicle slot key, same as plateNumbers.
   const [vehicleBrands, setVehicleBrands] = useState({})
-  // Disabled with DiscountFields:
-  // const [discountType, setDiscountType] = useState('percent')
-  // const [discountInput, setDiscountInput] = useState('')
   const [notes, setNotes] = useState('')
-  // Promo or harga normal for every service on this ticket — set by the
-  // "Promo" checkbox under the subtotal (TicketSummary), which only shows
-  // when a picked service has a promo. Defaults to harga normal: staff opt in
-  // to the promo per ticket.
-  const [priceMode, setPriceMode] = useState(PRICE_MODES.NORMAL)
   const [washStaff, setWashStaff] = useState([])
   // undefined = roster not loaded yet, so the default hasn't been applied;
   // null = deliberately nobody. Keeps a choice made before the roster arrives
@@ -394,15 +293,6 @@ export default function TransaksiBaru() {
   const [showInvalid, setShowInvalid] = useState(false)
   // The issues listed in the popup, or null when it's closed.
   const [missingPopup, setMissingPopup] = useState(null)
-  // Promo eligibility photo, taken here and uploaded right after the ticket
-  // is created. Only sent while the promo box is ticked.
-  const [promoProofFile, setPromoProofFile] = useState(null)
-  const [promoCameraOpen, setPromoCameraOpen] = useState(false)
-  const promoProofUrl = useMemo(
-    () => (promoProofFile ? URL.createObjectURL(promoProofFile) : ''),
-    [promoProofFile]
-  )
-  useEffect(() => () => promoProofUrl && URL.revokeObjectURL(promoProofUrl), [promoProofUrl])
   // Checkout payment popup for an item-only sale (see itemOnly).
   const [paymentOpen, setPaymentOpen] = useState(false)
   const [paymentError, setPaymentError] = useState('')
@@ -452,11 +342,9 @@ export default function TransaksiBaru() {
       key: `service-${service.id}`,
       serviceId: service.id,
       serviceName: service.name,
-      // Always the normal price: the ticket lines and subtotal never move with
-      // the promo checkbox, which only takes a deduction off the total.
+      // Always the normal price: promo is chosen when the customer pays.
       unitPrice: Number(service.price),
       normalPrice: Number(service.price),
-      promoPrice: hasPromo(service) ? Number(service.promo_price) : null,
       requiresVehicle: service.requires_vehicle,
     })
   }
@@ -477,31 +365,6 @@ export default function TransaksiBaru() {
       requiresVehicle: false,
       maxQuantity: item.stock,
     })
-  }
-
-  // The promo checkbox only exists when something on the ticket has a promo.
-  // promoSaving is what the promo takes off the ticket; it is deducted from
-  // the total (and shown under the subtotal) only while the box is ticked.
-  const promoSaving = useMemo(
-    () =>
-      selectedItems.reduce(
-        (sum, item) =>
-          item.promoPrice != null ? sum + (item.normalPrice - item.promoPrice) * item.quantity : sum,
-        0
-      ),
-    [selectedItems]
-  )
-  const hasPromoLines = selectedItems.some((item) => item.promoPrice != null)
-  const usePromo = priceMode === PRICE_MODES.PROMO
-  const promoApplied = hasPromoLines && usePromo
-
-  function openPromoCamera() {
-    if (!isCameraSupported()) {
-      setError('Kamera tidak tersedia di browser ini — buka aplikasi lewat https')
-      return
-    }
-    setError('')
-    setPromoCameraOpen(true)
   }
 
   function removeLine(key) {
@@ -594,9 +457,6 @@ export default function TransaksiBaru() {
       }
       // Customer name and phone are optional (migration 025).
     }
-    if (scope === 'all' && promoApplied && !promoProofFile) {
-      issues.push({ key: 'promoProof', label: t('Foto Bukti Promo'), kind: 'missing' })
-    }
     return issues
   }
 
@@ -632,25 +492,7 @@ export default function TransaksiBaru() {
     })
   }
 
-  // No custom discount on a new ticket — the only price reduction is the
-  // promo checkbox, which deducts promoSaving from the normal-price subtotal.
-  const total = subtotal - (hasPromoLines && usePromo ? promoSaving : 0)
-
-  // Disabled with DiscountFields. Staff typed the discount as either a
-  // percentage of the bill or a straight Rupiah amount. Percentages were
-  // resolved against the subtotal and rounded to a whole Rupiah, and a
-  // discount couldn't exceed the bill. To restore, uncomment this and set
-  // `total = subtotal - discountValue`.
-  // const discountValue = useMemo(() => {
-  //   const typed = Math.max(Number(discountInput) || 0, 0)
-  //   if (!typed) return 0
-  //   const value =
-  //     discountType === 'percent'
-  //       ? Math.round((subtotal * Math.min(typed, 100)) / 100)
-  //       : Math.round(typed)
-  //   return Math.min(value, subtotal)
-  // }, [discountInput, discountType, subtotal])
-  // const total = subtotal - discountValue
+  const total = subtotal
 
   // The screen scrolls inside `.worker-content`, not the window, so bring the
   // wizard's own top back into view whenever the page (or error) changes.
@@ -700,7 +542,7 @@ export default function TransaksiBaru() {
       // No paymentMethod — a new ticket is always queued unpaid and settled
       // later from Detail Transaksi, so it lands at status 'created' with no
       // payment row.
-      await createTreatmentWithPromoProof({
+      await createTreatment({
         customerName: customerName.trim(),
         customerPhone: customerPhone.trim(),
         // treatments.plate_number is one text column, so several vehicles'
@@ -710,19 +552,11 @@ export default function TransaksiBaru() {
         treatmentType: needsVehicle ? treatmentTypeValue : null,
         notes: notes.trim() || null,
         items: selectedItems,
-        priceMode,
-        discount: 0, // was: discountValue
         washStaffNames: washStaff,
         qcStaff: qcStaff ?? null,
-      }, promoApplied ? promoProofFile : null)
+      })
       navigate('/')
     } catch (err) {
-      // Saved, but the promo photo didn't upload — send staff to the ticket
-      // to retake it there rather than letting them submit it twice.
-      if (err.treatmentId) {
-        navigate(`/treatment/${err.treatmentId}`)
-        return
-      }
       // Stock can run out between loading this form and submitting it, and
       // that message names the actual problem — don't bury it.
       setError(err.message?.includes('Stok') ? err.message : 'Gagal menyimpan transaksi, coba lagi')
@@ -745,7 +579,6 @@ export default function TransaksiBaru() {
           treatmentType: null,
           notes: notes.trim() || null,
           items: selectedItems,
-          discount: 0,
         },
         { paymentMethod, proofFile }
       )
@@ -790,42 +623,12 @@ export default function TransaksiBaru() {
   )
 
   const ticketSummary = (
-    <TicketSummary
-      subtotal={subtotal}
-      total={total}
-      hasPromoLines={hasPromoLines}
-      usePromo={usePromo}
-      promoSaving={promoSaving}
-      onTogglePromo={(checked) => setPriceMode(checked ? PRICE_MODES.PROMO : PRICE_MODES.NORMAL)}
-      promoProofUrl={promoProofUrl}
-      promoProofInvalid={Boolean(isInvalid('promoProof'))}
-      onTakePromoProof={openPromoCamera}
-      /* discountValue={discountValue} */
-    />
+    <TicketSummary subtotal={subtotal} total={total} />
   )
-
-  // Disabled with DiscountFields:
-  // const discountFields = (
-  //   <DiscountFields
-  //     discountType={discountType}
-  //     setDiscountType={setDiscountType}
-  //     discountInput={discountInput}
-  //     setDiscountInput={setDiscountInput}
-  //   />
-  // )
 
   const missingFieldsModal = (
     <>
       {missingPopup && <MissingFieldsModal issues={missingPopup} onClose={closeMissingPopup} />}
-      {promoCameraOpen && (
-        <CameraCapture
-          onCapture={(file) => {
-            setPromoCameraOpen(false)
-            setPromoProofFile(file)
-          }}
-          onClose={() => setPromoCameraOpen(false)}
-        />
-      )}
       {paymentOpen && (
         <PaymentModal
           total={total}
@@ -996,7 +799,6 @@ export default function TransaksiBaru() {
             <div className="worker-wizard-card">
               <div className="worker-wizard-card-title">
                 {t('Item ({count})', { count: lineCount })}
-                {hasPromoLines && ` · ${usePromo ? t('Harga Promo') : t('Harga Normal')}`}
               </div>
               <ul className="worker-wizard-review-items">
                 {selectedItems.map((item) => (
@@ -1012,8 +814,7 @@ export default function TransaksiBaru() {
             </div>
 
             <div className="worker-wizard-card">
-              {/* {discountFields} */}
-              <NotesField notes={notes} setNotes={setNotes} />
+                            <NotesField notes={notes} setNotes={setNotes} />
             </div>
 
             <div className="worker-wizard-card">
@@ -1097,8 +898,7 @@ export default function TransaksiBaru() {
           onRemove={removeLine}
         />
 
-        {/* {discountFields} */}
-
+        
         <NotesField notes={notes} setNotes={setNotes} />
 
         {ticketSummary}

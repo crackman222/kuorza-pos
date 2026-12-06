@@ -62,8 +62,6 @@ export async function createTreatment({
   treatmentType,
   notes,
   items,
-  priceMode = PRICE_MODES.PROMO,
-  discount = 0,
   paymentMethod,
   washStaffNames,
   qcStaff,
@@ -81,8 +79,8 @@ export async function createTreatment({
     p_plate_number: plateNumber || null,
     p_treatment_type: treatmentType || null,
     p_notes: notes || null,
-    p_price_mode: priceMode,
-    p_discount: discount,
+    // Always normal: promo is chosen when the customer pays (migration 027).
+    p_price_mode: PRICE_MODES.NORMAL,
     // Crew can be assigned up front from Transaksi Baru, or left empty and
     // picked later (Mulai Proses / Detail Transaksi).
     p_wash_staff: formatStaffNames(washStaffNames),
@@ -96,25 +94,6 @@ export async function createTreatment({
     throw error
   }
   return data
-}
-
-// Creates a ticket and, when it was sold at promo price, attaches the promo
-// eligibility photo. The ticket has to exist first since the photo is filed
-// under its id. If the upload fails the ticket is still saved — the error
-// carries treatmentId so the caller can send staff to retry it from Detail
-// Transaksi (closing stays blocked until then).
-export async function createTreatmentWithPromoProof(fields, promoProofFile) {
-  const treatment = await createTreatment(fields)
-  if (promoProofFile) {
-    try {
-      await uploadPromoProofPhoto(treatment.id, promoProofFile)
-    } catch {
-      const error = new Error('Transaksi tersimpan, tapi foto bukti promo gagal diunggah — ulangi dari sini')
-      error.treatmentId = treatment.id
-      throw error
-    }
-  }
-  return treatment
 }
 
 // Over-the-counter sale: a ticket with only shelf items has no work to queue,
@@ -153,10 +132,15 @@ export async function checkoutTreatment(fields, { paymentMethod, proofFile }) {
 // payment. If work hasn't started yet (still 'created'), it also advances
 // status to 'paid'; further along, status is left alone and a log entry
 // records that payment came in.
-export async function recordPayment(treatmentId, { paymentMethod }) {
+//
+// priceMode ('promo' | 'normal', migration 027) re-prices the ticket's service
+// lines in the same transaction, so promo is decided here, at payment, not at
+// creation. Omit it to leave prices as they are.
+export async function recordPayment(treatmentId, { paymentMethod, priceMode = null }) {
   const { error } = await supabase.rpc('record_payment', {
     p_treatment_id: treatmentId,
     p_payment_method: paymentMethod,
+    p_price_mode: priceMode,
   })
   if (error) throw error
 }
@@ -166,12 +150,23 @@ export async function recordPayment(treatmentId, { paymentMethod }) {
 // the photo upload fails after that, the payment stays recorded but
 // unverified — the screens then offer "Foto Bukti Bayar" to retry, and the
 // ticket can't close in the meantime.
-export async function recordVerifiedPayment(treatmentId, { paymentMethod, proofFile }) {
+//
+// promoProofFile is the promo eligibility photo, sent when promo was ticked.
+// Uploaded last: if it fails the payment stays recorded and the ticket can't
+// close until the photo is retaken from the queue card / Detail Transaksi.
+export async function recordVerifiedPayment(treatmentId, { paymentMethod, proofFile, priceMode, promoProofFile }) {
   if (paymentNeedsProof(paymentMethod) && !proofFile) {
     throw new Error('Foto bukti pembayaran wajib untuk QRIS/transfer')
   }
-  await recordPayment(treatmentId, { paymentMethod })
+  await recordPayment(treatmentId, { paymentMethod, priceMode })
   if (proofFile) await uploadPaymentProofPhoto(treatmentId, proofFile)
+  if (promoProofFile) {
+    try {
+      await uploadPromoProofPhoto(treatmentId, promoProofFile)
+    } catch {
+      throw new Error('Pembayaran tercatat, tapi foto bukti promo gagal diunggah — ulangi dari antrian')
+    }
+  }
 }
 
 // Work pipeline: created/paid -> diproses -> selesai -> closed.
@@ -316,7 +311,7 @@ export async function voidTreatment(id) {
 // readable summary of what was ordered, so they share one select and one
 // mapper.
 const LIST_SELECT =
-  '*, payments(payment_method, proof_url, paid_at), treatment_items(service_name, shelf_item_id, unit_price, normal_unit_price), photos(photo_type)'
+  '*, payments(payment_method, proof_url, paid_at), treatment_items(service_name, quantity, shelf_item_id, unit_price, normal_unit_price), photos(photo_type)'
 
 function mapTreatmentRow(t) {
   const payment =

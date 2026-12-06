@@ -601,3 +601,10 @@ All SQL migrations have been run against the Supabase project in order:
   null) and instead requires plate number **and** vehicle brand whenever any
   service on the ticket has `requires_vehicle`. Transaksi Baru validates the
   same per vehicle. Applied to dev; prod pending
+- 027_price_mode_at_payment — promo is chosen when the customer pays, not at
+  ticket creation. `record_payment(p_treatment_id, p_payment_method,
+  p_price_mode default null)` re-prices service lines (promo_price where set,
+  else `normal_unit_price`) and recomputes subtotal/total in the same
+  transaction. Tickets are created at normal price (client sends 'normal');
+  the manual discount is gone from the UI (old tickets keep theirs). The
+  promo proof photo is taken in `PaymentModal`. Applied to dev; prod pending

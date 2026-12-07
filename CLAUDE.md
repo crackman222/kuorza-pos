@@ -102,7 +102,7 @@ cannot sign in.
   login-less rows are possible; nothing else FKs this column either, since
   `pic`/`wash_staff`/`qc_staff` are text snapshots
 - username text UNIQUE, nullable — the login handle. The address actually
-  signed in with is always `username@nineteendetails.internal`, so it must
+  signed in with is always `username@<domain from VITE_AUTH_EMAIL_DOMAIN>`, so it must
   match the local part of the Auth account's email. Null = no login yet
 - full_name text
 - role text (default: 'staff') — 'staff' | 'supervisor' | 'admin', enforced
@@ -264,7 +264,7 @@ Use this for the receipt screen and treatment history list.
 
 ### Flow
 1. Staff types their username and 6-digit PIN (`src/pages/Login.jsx`)
-2. App builds the login email: `{username}@nineteendetails.internal`
+2. App builds the login email: `{username}@<domain from VITE_AUTH_EMAIL_DOMAIN>`
 3. App calls Supabase signInWithPassword with that email and the PIN as password
 4. login() loads the profile and rejects it if `is_active` is false
 5. On success → redirect to main screen
@@ -274,8 +274,13 @@ advertised the roster to anyone who opened the page and made it easy to tap
 the wrong name; the username is now something you have to know.
 
 ### Login email convention
-`profiles.username` + `@nineteendetails.internal` — see `buildLoginEmail()`
-in `src/api/auth.js`, mirrored in the create-worker Edge Function.
+`profiles.username` + the domain in `VITE_AUTH_EMAIL_DOMAIN` (dev:
+`nineteendetails.internal`, prod: `kuorza.app`) — see `buildLoginEmail()`
+in `src/api/auth.js`, mirrored in the create-worker Edge Function, which
+reads the same value from its `AUTH_EMAIL_DOMAIN` secret. The domain is
+config because the dev and prod Auth accounts were created under different
+ones; it must match the domain stored on the Auth account, or login fails
+with "Username atau PIN salah".
 
 The username is a **stored, stable handle**, never derived from `full_name`.
 Deriving it was a live bug: renaming someone in Kelola Staf changed the
@@ -317,7 +322,7 @@ cannot sign in.
 **Buat Akun** on an existing roster row. Either way it goes through the
 `create-worker` Edge Function (`supabase/functions/create-worker`, deployed),
 which holds the service role key: it creates the Auth user with
-`username@nineteendetails.internal` and the PIN as password, then writes the
+`username@<domain from VITE_AUTH_EMAIL_DOMAIN>` and the PIN as password, then writes the
 `profiles` row. This cannot be done client-side — `supabase.auth.signUp()`
 would replace the calling admin's own session with the new user's.
 
@@ -333,7 +338,7 @@ generates, displays, or stores one.
 Manual route (Supabase dashboard) — still how the very first admin is
 bootstrapped, since Kelola Staf requires an existing admin to access:
 1. Authentication → Users → Add user
-   Email: username@nineteendetails.internal
+   Email: username@<domain from VITE_AUTH_EMAIL_DOMAIN>
    Password: their 6-digit PIN
 2. Copy the UUID Supabase assigns
 3. Either update the person's existing profiles row (set `id` to that UUID
@@ -342,7 +347,7 @@ bootstrapped, since Kelola Staf requires an existing admin to access:
 
 ### Resetting a forgotten PIN
 Supabase dashboard → Authentication → Users → find
-`username@nineteendetails.internal` → ⋮ → Reset password / Update user →
+`username@<domain from VITE_AUTH_EMAIL_DOMAIN>` → ⋮ → Reset password / Update user →
 set a new 6-digit password. Nothing in `profiles` changes. There is no
 in-app PIN change or reset flow, by design.
 
@@ -608,3 +613,13 @@ All SQL migrations have been run against the Supabase project in order:
   transaction. Tickets are created at normal price (client sends 'normal');
   the manual discount is gone from the UI (old tickets keep theirs). The
   promo proof photo is taken in `PaymentModal`. Applied to dev; prod pending
+
+### Bonus mileage (no migration)
+
+Kelola Upah also applies a fixed per-shift wash bonus to wash staff, computed
+(never stored) from that shift's finished tickets: 11 washes = Rp 15.000,
+16 = Rp 25.000, 21 = Rp 50.000, highest tier only, reset each business day.
+The ladder is `MILEAGE_TIERS` in `src/api/wages.js` and is not editable in the
+app. `getDailyWageSummary()` folds it into `netWage`, so Setoran Harian wage
+payouts include it, and each worker's expanded row on Kelola Upah shows the
+ladder and progress toward the next tier.

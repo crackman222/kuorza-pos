@@ -5,8 +5,16 @@ import { extractFunctionErrorMessage } from '../lib/functionError'
 // internal address the account was created with. It's built from
 // profiles.username — a stable handle set once — rather than from full_name,
 // so correcting someone's name can't lock them out of their own account.
+//
+// The domain is deployment config, not a constant: the dev and prod Supabase
+// projects hold Auth accounts created under different domains, and an account
+// is only reachable when this matches its stored email domain. Set
+// VITE_AUTH_EMAIL_DOMAIN in the env file, and keep AUTH_EMAIL_DOMAIN in the
+// create-worker Edge Function set to the same value.
+const AUTH_EMAIL_DOMAIN = import.meta.env.VITE_AUTH_EMAIL_DOMAIN || 'kuorza.app'
+
 export function buildLoginEmail(username) {
-  return `${username.trim().toLowerCase()}@kuorza.app`
+  return `${username.trim().toLowerCase()}@${AUTH_EMAIL_DOMAIN}`
 }
 
 // Name-only roster of active people — backed by the active_staff_names view,

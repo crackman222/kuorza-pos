@@ -63,7 +63,8 @@ leaves the database unchanged. Fix the cause and rerun the same file.
 ## 4. Auth settings (dashboard, not SQL)
 Copy each setting from the current project. Open both side by side.
 - [ ] Authentication → Sign In / Providers → Email: enabled, **Confirm email
-      off**. The `@nineteendetails.internal` addresses can't receive mail.
+      off**. The internal login addresses (whatever domain `VITE_AUTH_EMAIL_DOMAIN`
+      uses) can't receive mail.
 - [ ] **Allow new users to sign up: off**, if it's off on the current project.
       Logins are only created by `create-worker` (admin API) or by hand, so
       public sign-up should be closed.
@@ -82,12 +83,15 @@ Copy each setting from the current project. Open both side by side.
       - `ALLOWED_ORIGIN`: the production domain, e.g.
         `https://<app>.vercel.app`. Optional, but set it on prod. Leave it
         unset on dev so preview URLs keep working.
+      - `AUTH_EMAIL_DOMAIN`: `kuorza.app` on prod, `nineteendetails.internal`
+        on dev. Must match `VITE_AUTH_EMAIL_DOMAIN` in the frontend env, or
+        new logins created by create-worker can't sign in.
 
 ## 6. First admin and the roster
 Prod starts with nobody in it.
 - [ ] Bootstrap one admin by hand (the steps are also in CLAUDE.md):
       Authentication → Users → Add user, email
-      `<username>@nineteendetails.internal`, password = their 6-digit PIN,
+      `<username>@kuorza.app`, password = their 6-digit PIN,
       **Auto Confirm** ticked. Then in the SQL Editor:
       ```sql
       insert into profiles (id, full_name, username, role, is_active)
@@ -107,6 +111,9 @@ Prod starts with nobody in it.
       - **Production**: `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` = the
         **new prod** project (Settings → API Keys, publishable key)
       - **Preview**: the same two variables = the **current (dev)** project
+      - `VITE_AUTH_EMAIL_DOMAIN`: **Production** = `kuorza.app`,
+        **Preview** = `nineteendetails.internal` (must match the Auth
+        accounts in that environment's Supabase project)
       - `VITE_TURNSTILE_SITE_KEY`: on both if used; add the preview domain to
         the Turnstile widget's allowed hostnames
 - [ ] Redeploy production after changing the variables. Vite bakes them in

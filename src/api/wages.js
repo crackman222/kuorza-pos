@@ -101,11 +101,12 @@ async function getServiceEarningsByName(date) {
   ])
   if (treatmentsResult.error) throw treatmentsResult.error
 
-  // name -> { earnings, services: Map(serviceName -> { count, sharedCount,
-  // nominal, wage }) }. count is every unit they worked on, shared or not;
-  // sharedCount is how many of those were split with someone else. nominal
-  // is their share of the sale value (what the customer paid for those
-  // lines), wage their share of the fixed wage.
+  // name -> { earnings, orders, services: Map(serviceName -> { count,
+  // sharedCount, nominal, wage }) }. count is every unit they worked on,
+  // shared or not; sharedCount is how many of those were split with someone
+  // else. nominal is their share of the sale value (what the customer paid
+  // for those lines), wage their share of the fixed wage. orders is whole
+  // tickets — one vehicle washed — which is what the mileage bonus counts.
   const byName = new Map()
   for (const t of treatmentsResult.data) {
     const names = parseStaffNames(t.wash_staff)
@@ -113,7 +114,10 @@ async function getServiceEarningsByName(date) {
     const serviceLines = (t.treatment_items ?? []).filter((item) => item.shelf_item_id == null)
     if (serviceLines.length === 0) continue
     for (const name of names) {
-      if (!byName.has(name)) byName.set(name, { earnings: 0, services: new Map() })
+      if (!byName.has(name)) byName.set(name, { earnings: 0, orders: 0, services: new Map() })
+      // One finished ticket is one wash for mileage, however many service
+      // lines it carries — and a shared wash credits each person on it.
+      byName.get(name).orders += 1
     }
     const shared = names.length > 1
     for (const item of serviceLines) {
@@ -151,6 +155,26 @@ export async function getMealAllowance() {
 export async function setMealAllowance(amount) {
   const { error } = await supabase.rpc('set_meal_allowance', { p_amount: amount })
   if (error) throw new Error(error.message || 'Gagal menyimpan uang makan')
+}
+
+// Bonus mileage (per shift): a fixed rupiah ladder for wash staff. The
+// highest tier the day's wash count reaches is the one paid — 21 washes pays
+// Rp 50.000, not the sum of the lower tiers. Nothing is stored and there is
+// no admin setting: the ladder lives here, and the count resets every
+// business day. Change these numbers to change the rule.
+export const MILEAGE_TIERS = [
+  { washes: 11, bonus: 15000 },
+  { washes: 16, bonus: 25000 },
+  { washes: 21, bonus: 50000 },
+]
+
+// The highest tier reached, or null below the first one.
+function mileageTierFor(washes) {
+  let reached = null
+  for (const tier of MILEAGE_TIERS) {
+    if (washes >= tier.washes) reached = tier
+  }
+  return reached
 }
 
 // Present writes the day's row at the current rate (a no-op if it exists);
@@ -227,6 +251,15 @@ export async function getDailyWageSummary(date) {
     const kasbonAvailable = kasbonBalance + kasbonRepayment
     const kasbonSuggested = Math.min(Math.floor((serviceEarnings * repayPercent) / 100), kasbonAvailable)
 
+    // Bonus mileage: the highest fixed tier the shift's wash count reaches.
+    // The next tier (if any) is what the progress bar on the page fills
+    // toward; below the first tier the bonus is zero.
+    const mileageWashes = wash?.orders ?? 0
+    const mileageTier = mileageTierFor(mileageWashes)
+    const mileageNext = MILEAGE_TIERS.find((tier) => tier.washes > mileageWashes) ?? null
+    const mileageBonus = mileageTier?.bonus ?? 0
+    const mileageRemaining = mileageNext ? mileageNext.washes - mileageWashes : 0
+
     return {
       profileId: worker.id,
       fullName: worker.full_name,
@@ -243,9 +276,17 @@ export async function getDailyWageSummary(date) {
       adjustments,
       bonusTotal,
       deductionTotal,
+      mileageWashes,
+      // The reached tier and the next one, so the page can show the ladder
+      // without duplicating the numbers.
+      mileageTier,
+      mileageNext,
+      mileageBonus,
+      mileageRemaining,
       // Not clamped at zero — if deductions outweigh what was earned, the
       // deficit is real and the page should show it, not hide it.
-      netWage: serviceEarnings + mealAllowance + bonusTotal - deductionTotal - kasbonRepayment,
+      netWage:
+        serviceEarnings + mealAllowance + bonusTotal + mileageBonus - deductionTotal - kasbonRepayment,
     }
   })
 }

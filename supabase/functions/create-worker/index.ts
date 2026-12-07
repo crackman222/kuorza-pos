@@ -31,9 +31,13 @@ function json(body, status = 200) {
 
 // Must match buildLoginEmail() in src/api/auth.js — the login screen expands
 // the typed username the same way, so the account is only reachable if the
-// two agree.
+// two agree. AUTH_EMAIL_DOMAIN is a per-project secret (dev and prod Auth
+// accounts were created under different domains); set it with
+// `supabase secrets set AUTH_EMAIL_DOMAIN=...` before deploying.
+const AUTH_EMAIL_DOMAIN = Deno.env.get('AUTH_EMAIL_DOMAIN') ?? 'kuorza.app'
+
 function buildLoginEmail(username) {
-  return `${username.trim().toLowerCase()}@kuorza.app`
+  return `${username.trim().toLowerCase()}@${AUTH_EMAIL_DOMAIN}`
 }
 
 Deno.serve(async (req) => {

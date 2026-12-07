@@ -8,6 +8,7 @@ import {
   deleteWageAdjustment,
   getMealAllowance,
   setMealAllowance,
+  MILEAGE_TIERS,
   setAttendance,
   setKasbonRepayment,
 } from '../api'
@@ -22,17 +23,20 @@ import { useLanguage } from '../context/useLanguage'
 //   - Upah Harian: what that turns into today (or any past day) once
 //     multiplied out against tickets, plus one-off bonuses/deductions a
 //     supervisor logs by hand — also flat rupiah, never a percentage
-// The commission itself is never stored — see getDailyWageSummary in
-// src/api/wages.js for how it's computed from today's tickets.
+// Bonus mileage per shift is a fixed ladder (see MILEAGE_TIERS in
+// src/api/wages.js): 11 washes = Rp15.000, 16 = Rp25.000, 21 = Rp50.000,
+// highest tier only, reset each shift. The commission itself is never
+// stored — see getDailyWageSummary in src/api/wages.js for how it's computed
+// from today's tickets.
 export default function KelolaUpah() {
   const { t } = useLanguage()
   const [services, setServices] = useState([])
   const [rates, setRates] = useState([])
   const [ratesLoading, setRatesLoading] = useState(true)
   const [error, setError] = useState('')
-  // Bumped whenever a service's wage changes, so the daily earnings table
-  // (computed from these rates but not the thing that changed) refetches
-  // even without its own date changing.
+  // Bumped whenever a setting that feeds the daily earnings table changes
+  // (service wages, or the mileage rule), so that table refetches even
+  // without its own date changing.
   const [ratesVersion, setRatesVersion] = useState(0)
 
   useEffect(() => {
@@ -66,7 +70,7 @@ export default function KelolaUpah() {
       <h1>{t('Kelola Upah')}</h1>
       {error && <p className="form-error">{t(error)}</p>}
 
-      {/* The two settings are set rarely, so they sit as compact cards above
+      {/* The settings are set rarely, so they sit as compact cards above
           the daily table, which is what's actually checked every day. */}
       <div className="upah-settings">
         <ServiceWageSection
@@ -306,9 +310,9 @@ function DailyWageSection({ ratesVersion, onError }) {
   const [loading, setLoading] = useState(true)
   const [expandedId, setExpandedId] = useState(null)
 
-  // ratesVersion isn't read in the body — it's here purely so a rate change
-  // elsewhere on the page (which doesn't touch `date`) still gets a new
-  // `reload` identity and re-triggers the effect below.
+  // ratesVersion isn't read in the body — it's here purely so a setting
+  // change elsewhere on the page (which doesn't touch `date`) still gets a
+  // new `reload` identity and re-triggers the effect below.
   const reload = useCallback(() => {
     getDailyWageSummary(date)
       .then(setSummary)
@@ -330,7 +334,10 @@ function DailyWageSection({ ratesVersion, onError }) {
       present: acc.present + (row.present ? 1 : 0),
       service: acc.service + row.serviceEarnings,
       meal: acc.meal + row.mealAllowance,
-      bonus: acc.bonus + row.bonusTotal,
+      // Automatic mileage bonuses count as bonus money on the sheet, so they
+      // share the Bonus column and the stat card rather than a column of
+      // their own — the expanded row shows how much of it was mileage.
+      bonus: acc.bonus + row.bonusTotal + row.mileageBonus,
       deduction: acc.deduction + row.deductionTotal,
       kasbon: acc.kasbon + row.kasbonRepayment,
       net: acc.net + row.netWage,
@@ -538,7 +545,7 @@ function DailyWageRow({ row, date, expanded, onToggle, onChanged, onError }) {
         </span>
         <span className="upah-num">{row.serviceEarnings ? formatRupiah(row.serviceEarnings) : '–'}</span>
         <MoneyCell amount={row.present ? row.mealAllowance : 0} />
-        <MoneyCell amount={row.bonusTotal} tone="plus" />
+        <MoneyCell amount={row.bonusTotal + row.mileageBonus} tone="plus" />
         <MoneyCell amount={row.deductionTotal} tone="minus" />
         <MoneyCell amount={row.kasbonRepayment} tone="minus" />
         <span className={`upah-num upah-net ${row.netWage < 0 ? 'upah-net-negative' : ''}`}>
@@ -568,6 +575,7 @@ function DailyWageRow({ row, date, expanded, onToggle, onChanged, onError }) {
                 <ServiceBreakdown rows={row.serviceBreakdown} />
               </div>
               <WageSlip row={row} />
+              <MileagePanel row={row} />
               {(row.kasbonAvailable > 0 || row.kasbonRepayment > 0) && (
                 <KasbonRepaymentForm
                   key={`${row.profileId}:${row.kasbonRepayment}:${row.kasbonSuggested}`}
@@ -603,6 +611,7 @@ function WageSlip({ row }) {
     { label: t('Upah Jasa'), amount: row.serviceEarnings, sign: '' },
     { label: t('Uang Makan'), amount: row.present ? row.mealAllowance : 0, sign: '+' },
     { label: t('Bonus'), amount: row.bonusTotal, sign: '+', tone: 'upah-plus' },
+    { label: t('Bonus Mileage'), amount: row.mileageBonus, sign: '+', tone: 'upah-plus' },
     { label: t('Potongan'), amount: row.deductionTotal, sign: '−', tone: 'upah-minus' },
     { label: t('Cicilan Kasbon'), amount: row.kasbonRepayment, sign: '−', tone: 'upah-minus' },
   ]
@@ -621,6 +630,59 @@ function WageSlip({ row }) {
         <span>{t('Bersih')}</span>
         <span>{formatRupiah(row.netWage)}</span>
       </div>
+    </div>
+  )
+}
+
+// The shift's mileage ladder for one worker: how many finished washes they
+// have, the highest fixed tier that reaches, and how far the next one is.
+// Resets each shift, so it is always the selected day's count.
+function MileagePanel({ row }) {
+  const { t } = useLanguage()
+  // The bar fills the band between the reached tier and the next one; at the
+  // top tier there is nothing left to reach, so it is full.
+  const floor = row.mileageTier?.washes ?? 0
+  const cap = row.mileageNext?.washes ?? floor
+  const percent = cap > floor ? Math.round(((row.mileageWashes - floor) / (cap - floor)) * 100) : 100
+
+  return (
+    <div className="upah-detail-card upah-mileage-panel">
+      <div className="upah-mileage-head">
+        <h3 className="upah-detail-title">{t('Bonus Mileage')}</h3>
+        <span>{t('{count} cuci shift ini', { count: row.mileageWashes })}</span>
+      </div>
+      <div
+        className="upah-mileage-progress"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-label={t('Progres bonus mileage')}
+      >
+        <span style={{ width: `${percent}%` }} />
+      </div>
+      <ul className="upah-mileage-tiers">
+        {MILEAGE_TIERS.map((tier) => (
+          <li key={tier.washes} className={row.mileageTier?.washes === tier.washes ? 'reached' : ''}>
+            <span>{t('{count} cuci', { count: tier.washes })}</span>
+            <strong>{formatRupiah(tier.bonus)}</strong>
+          </li>
+        ))}
+      </ul>
+      <p className="upah-mileage-note">
+        {row.mileageBonus === 0
+          ? t('{remaining} cuci lagi untuk bonus {amount}', {
+              remaining: row.mileageRemaining,
+              amount: formatRupiah(row.mileageNext?.bonus ?? 0),
+            })
+          : row.mileageNext
+            ? t('Bonus sekarang {amount} · {remaining} cuci lagi untuk {next}', {
+                amount: formatRupiah(row.mileageBonus),
+                remaining: row.mileageRemaining,
+                next: formatRupiah(row.mileageNext.bonus),
+              })
+            : t('Bonus maksimum shift ini: {amount}', { amount: formatRupiah(row.mileageBonus) })}
+      </p>
     </div>
   )
 }

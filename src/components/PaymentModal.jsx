@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { PaymentMethodSelector } from './PaymentMethodSelector'
+import { Icon } from './Icon'
 import { CameraCapture } from './CameraCapture'
 import { getActiveServices, isPromoLine, paymentNeedsProof } from '../api'
 import { hasPromo } from '../lib/servicePrice'
@@ -163,7 +164,7 @@ export function PaymentModal({
             </p>
             {proofUrl && <img src={proofUrl} alt={t('Bukti pembayaran')} className="payment-modal-proof-img" />}
             <button type="button" className="btn-secondary" onClick={() => openCamera()} disabled={busy}>
-              📷 {proofFile ? t('Ulangi Foto') : t('Ambil Foto Bukti')}
+              <Icon name="camera" /> {proofFile ? t('Ulangi Foto') : t('Ambil Foto Bukti')}
             </button>
           </div>
         ) : (

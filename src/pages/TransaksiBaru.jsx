@@ -13,6 +13,7 @@ import { StaffPicker } from '../components/StaffPicker'
 import { MultiStaffPicker } from '../components/MultiStaffPicker'
 import { MissingFieldsModal } from '../components/MissingFieldsModal'
 import { PaymentModal } from '../components/PaymentModal'
+import { Icon } from '../components/Icon'
 import { formatRupiah } from '../lib/format'
 import { PRICE_MODES } from '../lib/servicePrice'
 import { findDefaultQcStaff } from '../lib/staffDefaults'
@@ -83,7 +84,7 @@ function TicketLines({ items, emptyText, invalid = false, onQuantityChange, onRe
             onClick={() => onRemove(item.key)}
             aria-label={t('Hapus item')}
           >
-            ✕
+            <Icon name="close" />
           </button>
         </div>
       ))}
@@ -330,7 +331,9 @@ export default function TransaksiBaru() {
     }
     setError('')
     setSelectedItems((items) => {
-      if (!existing) return [...items, { ...line, quantity: 1 }]
+      // Checked against the latest list, not `existing`: the service popup adds
+      // several units in one go, before this component re-renders.
+      if (!items.some((item) => item.key === line.key)) return [...items, { ...line, quantity: 1 }]
       return items.map((item) =>
         item.key === line.key ? { ...item, quantity: item.quantity + 1 } : item
       )
@@ -666,7 +669,7 @@ export default function TransaksiBaru() {
               aria-current={step === item.number ? 'step' : undefined}
             >
               <span className="worker-wizard-step-dot">
-                {step > item.number ? '✓' : item.number}
+                {step > item.number ? <Icon name="check" /> : item.number}
               </span>
               <span className="worker-wizard-step-label">{t(item.label)}</span>
             </li>
@@ -836,8 +839,9 @@ export default function TransaksiBaru() {
                 type="button"
                 className="worker-wizard-back"
                 onClick={() => goToStep(step - 1)}
+                aria-label={t('Kembali')}
               >
-                {t('Kembali')}
+                <Icon name="back" />
               </button>
             )}
             <button

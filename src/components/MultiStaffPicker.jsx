@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getActiveProfiles } from '../api'
+import { Icon } from './Icon'
 import { useLanguage } from '../context/useLanguage'
 
 // Same roster and same full_name snapshot convention as StaffPicker, but for
@@ -43,7 +44,7 @@ export function MultiStaffPicker({ value, onChange, disabled }) {
                   onClick={() => onChange(selected.filter((n) => n !== name))}
                   aria-label={t('Hapus {name}', { name })}
                 >
-                  ✕
+                  <Icon name="close" />
                 </button>
               )}
             </li>

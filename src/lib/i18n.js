@@ -59,29 +59,42 @@ export function translate(text, vars, language = currentLanguage) {
 // treatment_items keeps the stored (Indonesian) name, and anything that
 // doesn't match is shown exactly as stored.
 const SERVICE_NAMES_EN = {
-  'cuci motor': 'Motorbike Wash',
-  'cuci mobil': 'Car Wash',
-  'cuci helm': 'Helmet Wash',
   'poles body': 'Body Polish',
   'coating kaca': 'Glass Coating',
 }
 
 const SERVICE_VEHICLES_EN = { motor: 'Motorbike', mobil: 'Car', helm: 'Helmet' }
+const SERVICE_KINDS_EN = { cuci: 'Wash', poles: 'Polish', coating: 'Coating' }
 
 export function translateServiceName(name, language = currentLanguage) {
   if (language !== 'en' || !name) return name
-  const trimmed = name.trim()
-  const whole = SERVICE_NAMES_EN[trimmed.toLowerCase().replace(/\s+/g, ' ')]
-  if (whole) return whole
+  const trimmed = name.trim().replace(/\s+/g, ' ')
 
   // "Base - Variant": only the base is Indonesian; sizes (S/M/L/XL) and
   // Branded / Non Branded are already English.
   const [base, ...variant] = trimmed.split(' - ')
-  const words = base.split(/\s+/)
+  const whole = SERVICE_NAMES_EN[base.toLowerCase()]
+  if (whole) return [whole, ...variant].join(' - ')
+  const words = base.split(' ')
   const vehicle = SERVICE_VEHICLES_EN[words[0].toLowerCase()]
+  // Older names put the treatment first: "Cuci Mobil" -> "Car Wash".
+  const kind = SERVICE_KINDS_EN[words[0].toLowerCase()]
+  const kindVehicle = SERVICE_VEHICLES_EN[words[1]?.toLowerCase()]
   if (vehicle) words[0] = vehicle
+  else if (kind && kindVehicle) words.splice(0, 2, kindVehicle, kind)
   const translatedBase = words.join(' ').replace(/\bOjek Online\b/i, 'Ride-Hailing')
   return [translatedBase, ...variant].join(' - ')
+}
+
+// A line on a saved ticket. Shelf items are shop goods with free-form names,
+// so only service lines are translated.
+export function translateItemName(item, language = currentLanguage) {
+  return item.shelf_item_id == null ? translateServiceName(item.service_name, language) : item.service_name
+}
+
+// Everything on a ticket as one line, for the queue and history lists.
+export function translateItemSummary(items, language = currentLanguage) {
+  return (items ?? []).map((item) => translateItemName(item, language)).join(', ')
 }
 
 // Locale for dates and times. Money is deliberately NOT localized — Rupiah is

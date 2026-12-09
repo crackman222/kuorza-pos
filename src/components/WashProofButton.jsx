@@ -1,9 +1,12 @@
 import { useWashProofUpload } from './useWashProofUpload'
+import { Icon } from './Icon'
 import { useLanguage } from '../context/useLanguage'
 
-export function WashProofButton({ treatmentId, hasPhoto, onUploaded, onError }) {
+// Each press adds one more photo; the chip shows how many there are.
+export function WashProofButton({ treatmentId, photoCount = 0, full = false, onUploaded, onError }) {
   const { t } = useLanguage()
-  const { open, uploading, error, capture } = useWashProofUpload({ treatmentId, onUploaded, onError })
+  const hasPhoto = photoCount > 0
+  const { open, uploading, error, capture } = useWashProofUpload({ treatmentId, full, onUploaded, onError })
 
   return (
     <>
@@ -14,11 +17,11 @@ export function WashProofButton({ treatmentId, hasPhoto, onUploaded, onError }) 
           e.stopPropagation()
           open()
         }}
-        title={error ? t(error) : hasPhoto ? t('Ganti bukti foto') : t('Unggah bukti foto')}
+        title={error ? t(error) : hasPhoto ? t('Tambah bukti foto') : t('Unggah bukti foto')}
         role="button"
-        aria-label={hasPhoto ? t('Ganti bukti foto cuci') : t('Unggah bukti foto cuci')}
+        aria-label={hasPhoto ? t('Tambah bukti foto cuci') : t('Unggah bukti foto cuci')}
       >
-        {uploading ? '…' : hasPhoto ? `✓ ${t('Foto')}` : `📷 ${t('Foto')}`}
+        {uploading ? '…' : <><Icon name={hasPhoto ? 'check' : 'camera'} /> {t('Foto')}{hasPhoto && ` ${photoCount}`}</>}
       </span>
       {capture}
     </>

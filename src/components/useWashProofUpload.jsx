@@ -16,11 +16,16 @@ import { isCameraSupported } from '../lib/camera'
 // promo eligibility photo passes uploadPromoProofPhoto. Defaults to the wash
 // proof.
 //
+// `title` names the photo on the camera screen, for tickets that need several.
+//
+// `full` says the ticket already holds MAX_WASH_PHOTOS: opening then explains
+// that instead of starting the camera.
+//
 // Camera only, by design: the proof has to be a photo taken on the spot, not
 // something picked from the gallery. There is deliberately no file input —
 // even with capture="environment", some Android browsers still offer the
 // gallery from it.
-export function useWashProofUpload({ treatmentId, onUploaded, onError, uploadFn = uploadWashProofPhoto }) {
+export function useWashProofUpload({ treatmentId, onUploaded, onError, title, full = false, uploadFn = uploadWashProofPhoto }) {
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
   const [cameraOpen, setCameraOpen] = useState(false)
@@ -36,7 +41,7 @@ export function useWashProofUpload({ treatmentId, onUploaded, onError, uploadFn 
     setError('')
     try {
       await uploadFn(treatmentId, file)
-      onUploaded?.(treatmentId)
+      await onUploaded?.(treatmentId)
     } catch (err) {
       console.error('Upload bukti foto gagal:', err)
       fail(err.message || 'Gagal mengunggah foto')
@@ -49,6 +54,10 @@ export function useWashProofUpload({ treatmentId, onUploaded, onError, uploadFn 
   // it there is no camera to offer, and no fallback either — say so.
   function open() {
     if (uploading) return
+    if (full) {
+      fail('Maksimal 10 foto per transaksi')
+      return
+    }
     if (!isCameraSupported()) {
       fail('Kamera tidak tersedia di browser ini — buka aplikasi lewat https')
       return
@@ -62,6 +71,7 @@ export function useWashProofUpload({ treatmentId, onUploaded, onError, uploadFn 
     // — both the desk table row and the queue card navigate on click.
     <span onClick={(e) => e.stopPropagation()}>
       <CameraCapture
+        title={title}
         onCapture={(file) => {
           setCameraOpen(false)
           upload(file)

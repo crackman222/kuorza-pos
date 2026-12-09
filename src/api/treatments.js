@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase'
 import { formatStaffNames, parseStaffNames } from '../lib/staffNames'
 import { getBusinessDayRange, getDayRange } from '../lib/dateRange'
 import { uploadPaymentProofPhoto, uploadPromoProofPhoto, PROMO_PROOF_TYPE } from './photos'
+import { getTicketTasks } from '../lib/ticketTasks'
 import { PRICE_MODES } from '../lib/servicePrice'
 
 // Payment verification: a ticket can only be closed once its payment is
@@ -323,7 +324,7 @@ function mapTreatmentRow(t) {
     isPaymentVerified: isPaymentVerified(payment),
     needsPromoProof: needsPromoProof(t, t.treatment_items),
     hasPromoProof: (t.photos ?? []).some((photo) => photo.photo_type === PROMO_PROOF_TYPE),
-    serviceSummary: (t.treatment_items ?? []).map((item) => item.service_name).join(', '),
+    tasks: getTicketTasks(t.treatment_items, (t.photos ?? []).map((photo) => photo.photo_type)),
   }
 }
 

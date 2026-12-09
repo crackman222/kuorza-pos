@@ -28,7 +28,7 @@ export function ShelfItemPicker({ items, selectedItems, onAdd }) {
             onClick={() => onAdd(item, soldOut)}
             title={soldOut ? t('Stok habis') : undefined}
           >
-            {selected && <span className="service-card-qty">{selected.quantity}</span>}
+            {selected && <span key={selected.quantity} className="service-card-qty">{selected.quantity}</span>}
             <span className="service-card-name">{item.name}</span>
             <span className="service-card-price">{formatRupiah(item.price)}</span>
             <span className="service-card-stock">{t('Sisa {count}', { count: item.stock - taken })}</span>

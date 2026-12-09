@@ -15,18 +15,31 @@
     </script>
     <meta charset="UTF-8" />
     <meta name="robots" content="noindex, nofollow" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.png" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <meta name="theme-color" content="#1177bb" />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      href="/src/assets/fonts/nunito-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
+    <!-- Shown while the JavaScript is still loading; React replaces it. -->
+    <style>
+      body { margin: 0; background: #eef6fb; }
+      [data-theme='dark'] body { background: #0f1821; }
+      .boot { height: 100vh; width: 100%; display: flex; align-items: center; justify-content: center; gap: 9px; }
+      .boot i { width: 15px; height: 15px; border-radius: 50%; background: #1177bb; animation: boot 0.9s ease-in-out infinite alternate; }
+      .boot i:nth-child(2) { animation-delay: 0.2s; opacity: 0.7; }
+      .boot i:nth-child(3) { animation-delay: 0.4s; opacity: 0.45; }
+      @keyframes boot { to { transform: translateY(-12px); } }
+      @media (prefers-reduced-motion: reduce) { .boot i { animation: none; } }
+    </style>
     <title>Kuorza POS</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="boot"><i></i><i></i><i></i></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

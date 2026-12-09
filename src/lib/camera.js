@@ -23,13 +23,18 @@ export function stopCameraStream(stream) {
   for (const track of stream.getTracks()) track.stop()
 }
 
-// Grabs the current video frame as a JPEG File, ready to hand to the same
-// upload path a picked file goes through. Compression to the final size still
-// happens server-side; the 0.9 quality here just keeps the upload reasonable.
+// Longest side of a captured photo. Plenty for proof, and a phone's 4K frame
+// scaled to this is ~6x fewer pixels — smaller upload, smaller file after
+// Tinify (which keeps dimensions), less storage per ticket.
+const MAX_PHOTO_EDGE = 1600
+
+// Grabs the current video frame as a JPEG File, scaled down to MAX_PHOTO_EDGE.
+// Final compression still happens server-side via Tinify.
 export function captureFrame(video, filename = 'kamera.jpg') {
-  const width = video.videoWidth
-  const height = video.videoHeight
-  if (!width || !height) throw new Error('Kamera belum siap')
+  if (!video.videoWidth || !video.videoHeight) throw new Error('Kamera belum siap')
+  const scale = Math.min(1, MAX_PHOTO_EDGE / Math.max(video.videoWidth, video.videoHeight))
+  const width = Math.round(video.videoWidth * scale)
+  const height = Math.round(video.videoHeight * scale)
 
   const canvas = document.createElement('canvas')
   canvas.width = width
@@ -46,7 +51,7 @@ export function captureFrame(video, filename = 'kamera.jpg') {
         resolve(new File([blob], filename, { type: 'image/jpeg' }))
       },
       'image/jpeg',
-      0.9
+      0.85
     )
   })
 }

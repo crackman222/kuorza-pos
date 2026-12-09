@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { logout } from '../api'
 import { initials } from '../lib/format'
@@ -5,6 +6,7 @@ import { useAuth } from '../context/useAuth'
 import { useTheme } from '../context/useTheme'
 import { useLanguage } from '../context/useLanguage'
 import { LanguageToggle } from './LanguageToggle'
+import { Icon } from './Icon'
 
 // The phone shell for role='staff' — the people on the floor, who work off a
 // handset rather than the counter machine. Same routes and same pages as the
@@ -23,14 +25,14 @@ const WORKER_NAV = [
     label: 'Antrian',
     title: 'Antrian Kerja',
     end: true,
-    icon: <path d="M4 6h16M4 12h16M4 18h10" strokeWidth="2" strokeLinecap="round" />,
+    icon: 'queue',
   },
   {
     to: '/transaksi-baru',
     label: 'Transaksi',
     title: 'Transaksi Baru',
     end: false,
-    icon: <path d="M12 5v14M5 12h14" strokeWidth="2" strokeLinecap="round" />,
+    icon: 'plus',
   },
 ]
 
@@ -49,6 +51,16 @@ export function WorkerShell() {
   const { t } = useLanguage()
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [menuOpen])
 
   async function handleLogout() {
     await logout()
@@ -63,7 +75,7 @@ export function WorkerShell() {
     <div className="worker-ui worker-shell">
       <header className="worker-topbar">
         <div className="worker-topbar-left">
-          <img src="/favicon.png" alt="Kuorza" className="app-sidebar-brand-mark" />
+          <img src="/favicon.png" alt="" className="app-sidebar-brand-mark" />
           <span className="worker-topbar-title">{t(screenTitle(pathname))}</span>
         </div>
         <div className="worker-topbar-right">
@@ -75,24 +87,35 @@ export function WorkerShell() {
             title={theme === 'dark' ? t('Mode Terang') : t('Mode Gelap')}
             aria-label={theme === 'dark' ? t('Aktifkan mode terang') : t('Aktifkan mode gelap')}
           >
-            {theme === 'dark' ? '☀️' : '🌙'}
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
           {profile && (
-            // The mockup's 44px avatar circle, doing double duty as the logout
-            // control — there is no room on a phone header for both, and 44px
-            // is already the minimum touch target.
+            // Opens the account menu. It used to sign out on a single tap,
+            // which was easy to hit by accident mid-job.
             <button
               type="button"
               className="worker-avatar"
-              onClick={handleLogout}
-              title={t('{name} — ketuk untuk keluar', { name: profile.full_name })}
-              aria-label={t('Keluar dari akun {name}', { name: profile.full_name })}
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-expanded={menuOpen}
+              aria-label={t('Menu akun {name}', { name: profile.full_name })}
             >
               {initials(profile.full_name)}
             </button>
           )}
         </div>
       </header>
+
+      {menuOpen && profile && (
+        <div className="worker-menu-backdrop" onClick={() => setMenuOpen(false)}>
+          <div className="worker-menu" onClick={(e) => e.stopPropagation()}>
+            <span className="worker-menu-name">{profile.full_name}</span>
+            <button type="button" className="worker-menu-item worker-menu-logout" onClick={handleLogout}>
+              <Icon name="logout" />
+              {t('Keluar')}
+            </button>
+          </div>
+        </div>
+      )}
 
       <main className="worker-content">
         <Outlet />
@@ -106,15 +129,9 @@ export function WorkerShell() {
             end={item.end}
             className={({ isActive }) => `worker-tab ${isActive ? 'active' : ''}`}
           >
-            <svg
-              className="worker-tab-icon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              {item.icon}
-            </svg>
+            <span className="worker-tab-icon">
+              <Icon name={item.icon} />
+            </span>
             <span className="worker-tab-label">{t(item.label)}</span>
           </NavLink>
         ))}

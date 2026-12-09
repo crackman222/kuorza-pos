@@ -1,3 +1,4 @@
+import { lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import './App.css'
 import { AuthProvider } from './context/AuthContext'
@@ -10,14 +11,17 @@ import { AppShell } from './components/AppShell'
 import Login from './pages/Login'
 import Antrian from './pages/Antrian'
 import TransaksiBaru from './pages/TransaksiBaru'
-import Katalog from './pages/Katalog'
 import Struk from './pages/Struk'
-import RiwayatTransaksi from './pages/RiwayatTransaksi'
-import Laporan from './pages/Laporan'
 import DetailTreatment from './pages/DetailTreatment'
-import KelolaStaf from './pages/KelolaStaf'
-import KelolaUpah from './pages/KelolaUpah'
-import Keuangan from './pages/Keuangan'
+
+// Supervisor/admin only, so they load on demand: staff phones never download
+// them. The pages staff use stay in the main bundle so tabs switch instantly.
+const Katalog = lazy(() => import('./pages/Katalog'))
+const RiwayatTransaksi = lazy(() => import('./pages/RiwayatTransaksi'))
+const Laporan = lazy(() => import('./pages/Laporan'))
+const KelolaStaf = lazy(() => import('./pages/KelolaStaf'))
+const KelolaUpah = lazy(() => import('./pages/KelolaUpah'))
+const Keuangan = lazy(() => import('./pages/Keuangan'))
 
 function App() {
   return (

@@ -82,9 +82,12 @@ export default function Login() {
 
   return (
     <div className="login-screen">
+      <div className="login-bubbles" aria-hidden="true">
+        <i /><i /><i /><i /><i /><i />
+      </div>
       <div className="login-card">
         <LanguageToggle className="login-language" />
-        <img src="/favicon.png" alt="Kuorza" className="login-brand-mark" />
+        <img src="/logo.webp" alt="Nineteen Details" width="480" height="122" className="brand-logo" />
         <h1>Kuorza</h1>
         <p className="login-subtitle">Point of Sale</p>
 

@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   getActiveQueue,
-  getWashProofMap,
   startProcessing,
   markSelesai,
   closeTreatment,
@@ -13,9 +12,12 @@ import {
 import { formatRupiah, formatDateTime, ticketLabel } from '../lib/format'
 import { WashProofButton } from '../components/WashProofButton'
 import { QueueCard } from '../components/QueueCard'
+import { Icon } from '../components/Icon'
+import { TicketTasks, TicketTasksToggle } from '../components/TicketTasks'
 import { useAuth } from '../context/useAuth'
 import { useLanguage } from '../context/useLanguage'
 import { isStaff } from '../lib/roles'
+import { isWashPhotoFull } from '../lib/ticketTasks'
 import { TASK_REMINDER_DAYS, daysOpen, isOverdue } from '../lib/taskReminder'
 
 // Only the statuses that can appear in the queue — 'closed' and 'voided' drop
@@ -40,26 +42,23 @@ const ADVANCE = {
 export default function Antrian() {
   const navigate = useNavigate()
   const { profile } = useAuth()
-  const { t } = useLanguage()
+  const { t, tService, tItems } = useLanguage()
   // Workers are on a phone: the queue reads as cards, and the money figure
   // stays on the desk view. 'Belum Dibayar' does not — a worker has to know
   // not to release a vehicle that hasn't paid.
   const workerView = isStaff(profile)
   const [queue, setQueue] = useState([])
-  const [photoMap, setPhotoMap] = useState({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('all')
   const [busyId, setBusyId] = useState(null)
+  // Desk table: the ticket whose task boxes are open.
+  const [openTasksId, setOpenTasksId] = useState(null)
 
   const loadQueue = useCallback(
     () =>
       getActiveQueue()
-        .then((data) => {
-          setQueue(data)
-          return getWashProofMap(data.map((t) => t.id))
-        })
-        .then((map) => map && setPhotoMap(map))
+        .then(setQueue)
         .catch(() => setError('Gagal memuat antrian')),
     []
   )
@@ -120,10 +119,6 @@ export default function Antrian() {
     }
   }
 
-  function markPhotoUploaded(treatmentId) {
-    setPhotoMap((map) => ({ ...map, [treatmentId]: true }))
-  }
-
   const stats = useMemo(() => {
     const unpaid = queue.filter((t) => !t.isPaid).length
     const revenue = queue.reduce((sum, t) => sum + Number(t.total || 0), 0)
@@ -166,7 +161,7 @@ export default function Antrian() {
       <div className="riwayat-header">
         <h1>{t('Dashboard')}</h1>
         <Link to="/transaksi-baru" className="btn-primary antrian-new-link">
-          + {t('Transaksi Baru')}
+          <Icon name="plus" /> {t('Transaksi Baru')}
         </Link>
       </div>
 
@@ -229,7 +224,7 @@ export default function Antrian() {
 
       {!loading && overdueTreatments.length > 0 && (
         <div className="overdue-alert" role="alert">
-          <span className="overdue-alert-icon">⚠️</span>
+          <Icon name="alert" className="overdue-alert-icon" />
           <span>
             {t('{count} transaksi sudah {days} hari atau lebih belum selesai — segera tindak lanjuti:', {
               count: overdueTreatments.length,
@@ -256,10 +251,8 @@ export default function Antrian() {
             <QueueCard
               key={row.id}
               treatment={row}
-              statusLabel={t(STATUS_LABELS[row.status] || row.status)}
-              hasPhoto={Boolean(photoMap[row.id])}
               busy={busyId === row.id}
-              onUploaded={markPhotoUploaded}
+              onUploaded={loadQueue}
               onPromoUploaded={loadQueue}
               onAdvance={handleAdvance}
               onPay={handlePay}
@@ -289,18 +282,29 @@ export default function Antrian() {
           </div>
           {queue.map((row) => {
             const overdue = isOverdue(row.created_at)
+            const grouped = row.tasks.length > 1
+            const tasksOpen = grouped && openTasksId === row.id
             return (
+            <Fragment key={row.id}>
             <div
-              key={row.id}
               className={`riwayat-table-row ${overdue ? 'overdue' : ''}`}
               role="link"
               tabIndex={0}
               onClick={() => navigate(`/treatment/${row.id}`)}
               onKeyDown={(e) => e.key === 'Enter' && navigate(`/treatment/${row.id}`)}
             >
-              <span className="riwayat-service">{row.serviceSummary || '-'}</span>
               <span className="antrian-vehicle-cell">
-                <span className="antrian-vehicle">{row.treatment_type || '-'}</span>
+                <span className="riwayat-service">{tItems(row.treatment_items) || '-'}</span>
+                {grouped && (
+                  <TicketTasksToggle
+                    treatment={row}
+                    open={tasksOpen}
+                    onToggle={() => setOpenTasksId(tasksOpen ? null : row.id)}
+                  />
+                )}
+              </span>
+              <span className="antrian-vehicle-cell">
+                <span className="antrian-vehicle">{tService(row.treatment_type) || '-'}</span>
                 {row.plate_number && <span className="antrian-vehicle-plate">{row.plate_number}</span>}
               </span>
               <span>{row.pic || '-'}</span>
@@ -322,18 +326,29 @@ export default function Antrian() {
                     className="overdue-badge"
                     title={t('Sudah {days} hari belum selesai', { days: daysOpen(row.created_at) })}
                   >
-                    ⚠️ {t('{days} hari', { days: daysOpen(row.created_at) })}
+                    <Icon name="alert" /> {t('{days} hari', { days: daysOpen(row.created_at) })}
                   </span>
                 )}
               </span>
               <span>
-                <WashProofButton
-                  treatmentId={row.id}
-                  hasPhoto={Boolean(photoMap[row.id])}
-                  onUploaded={markPhotoUploaded}
-                />
+                {grouped ? (
+                  `${row.tasks.filter((task) => task.hasPhoto).length}/${row.tasks.length}`
+                ) : (
+                  <WashProofButton
+                    treatmentId={row.id}
+                    photoCount={row.tasks[0].photoCount}
+                    full={isWashPhotoFull(row.tasks)}
+                    onUploaded={loadQueue}
+                  />
+                )}
               </span>
             </div>
+            {tasksOpen && (
+              <div className="antrian-tasks">
+                <TicketTasks treatment={row} onUploaded={loadQueue} />
+              </div>
+            )}
+            </Fragment>
             )
           })}
         </div>

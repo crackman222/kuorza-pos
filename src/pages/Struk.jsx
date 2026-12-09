@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getTreatmentDetail, isPromoLine } from '../api'
 import { formatRupiah, formatDateTime } from '../lib/format'
+import { Icon } from '../components/Icon'
 import { useLanguage } from '../context/useLanguage'
 
 const PAYMENT_LABELS = { cash: 'Tunai', qris: 'QRIS', transfer: 'Transfer' }
 
 export default function Struk() {
   const { id } = useParams()
-  const { t } = useLanguage()
+  const { t, tService, tItem } = useLanguage()
   const navigate = useNavigate()
   const [treatment, setTreatment] = useState(null)
   const [error, setError] = useState('')
@@ -35,7 +36,7 @@ export default function Struk() {
   return (
     <div className="struk-screen">
       <div className="struk-card">
-        <div className={`struk-check ${isPaid ? '' : 'struk-check-pending'}`}>{isPaid ? '✓' : '⏳'}</div>
+        <div className={`struk-check ${isPaid ? '' : 'struk-check-pending'}`}><Icon name={isPaid ? 'check' : 'clock'} /></div>
         <h1>Kuorza</h1>
         <p className="struk-meta">{formatDateTime(treatment.created_at)}</p>
         <p className="struk-meta">{treatment.treatment_code}</p>
@@ -51,7 +52,7 @@ export default function Struk() {
             </div>
             <div className="struk-row">
               <span>{t('Kendaraan')}</span>
-              <span>{treatment.treatment_type || '-'}</span>
+              <span>{tService(treatment.treatment_type) || '-'}</span>
             </div>
           </>
         )}
@@ -65,7 +66,7 @@ export default function Struk() {
           {treatment.items.map((item) => (
             <div key={item.id} className="struk-item">
               <span>
-                {item.service_name} x{item.quantity}
+                {tItem(item)} x{item.quantity}
               </span>
               {isPromoLine(item) ? (
                 <span style={{ textAlign: 'right' }}>

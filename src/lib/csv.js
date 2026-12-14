@@ -1,5 +1,5 @@
 import { formatDateTime } from './format'
-import { translate as t, dateLocale } from './i18n'
+import { translate as t, translateItemSummary, dateLocale } from './i18n'
 
 const STATUS_LABELS = {
   created: 'Dibuat',
@@ -108,7 +108,7 @@ export function exportTreatmentsToCsv(treatments, periodLabel) {
           row.plate_number || '-',
           row.treatment_type || '-',
           row.customer_name || '-',
-          row.serviceSummary || '-',
+          translateItemSummary(row.treatment_items) || '-',
           t(STATUS_LABELS[row.status] || row.status),
           row.isPaid ? t('Lunas') : t('Belum'),
           (row.payments ?? []).map((p) => t(PAYMENT_LABELS[p.payment_method] || p.payment_method)).join(', ') || '-',

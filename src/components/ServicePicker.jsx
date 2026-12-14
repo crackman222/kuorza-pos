@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { formatRupiah } from '../lib/format'
 import { getServicePrice, hasPromo, PRICE_MODES } from '../lib/servicePrice'
 import { groupServicesByVehicleAndKind } from '../lib/serviceCategories'
+import { VehicleIcon } from './VehicleIcon'
 import { useLanguage } from '../context/useLanguage'
 
 // The full menu is ~50 cards, far too long to scroll on a phone, and a ticket
@@ -42,11 +43,13 @@ export function ServicePicker({ services, selectedItems, onAdd, worker = false, 
               className={`service-menu-tile ${count > 0 ? 'has-selection' : ''}`}
               onClick={() => setOpenKey(group.key)}
             >
+              {/* The flat "Lainnya" group mixes vehicles, so it gets the bubbles. */}
+              <VehicleIcon name={group.vehicleLabel ? group.services[0].name : ''} />
               <span className="service-menu-tile-label">{groupLabel(t, group)}</span>
               <span className="service-menu-tile-meta">
                 {t('{count} layanan', { count: group.services.length })}
               </span>
-              {count > 0 && <span className="service-category-count">{count}</span>}
+              {count > 0 && <span key={count} className="service-category-count">{count}</span>}
             </button>
           )
         })}
@@ -184,7 +187,8 @@ function ServiceMenuModal({ group, selectedItems, onAdd, worker, priceMode, onCl
                 className={`service-card ${quantity > 0 ? 'selected' : ''}`}
                 onClick={() => pick(service)}
               >
-                {quantity > 0 && <span className="service-card-qty">{quantity}</span>}
+                {/* Keyed so the badge pops again on every tap. */}
+                {quantity > 0 && <span key={quantity} className="service-card-qty">{quantity}</span>}
                 <span className="service-card-name">{tService(service.name)}</span>
                 <span className="service-card-price">
                   {formatRupiah(getServicePrice(service, priceMode))}

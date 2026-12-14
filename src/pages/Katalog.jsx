@@ -154,10 +154,11 @@ function ServiceSection({ services, canManagePromo, onChanged, onError }) {
 }
 
 function ServiceNameCell({ service }) {
+  const { tService } = useLanguage()
   return (
     <span className="riwayat-plate katalog-service-name">
       <ServiceIcon name={service.name} />
-      {service.name}
+      {tService(service.name)}
     </span>
   )
 }
@@ -167,7 +168,7 @@ function ServiceNameCell({ service }) {
 // client-side checks are just for a friendlier message. The row is keyed on
 // both prices, so after a save it remounts with the stored values.
 function ServicePriceEditor({ service, onChanged, onError }) {
-  const { t } = useLanguage()
+  const { t, tService } = useLanguage()
   const [priceValue, setPriceValue] = useState(String(Number(service.price)))
   const [promoValue, setPromoValue] = useState(
     service.promo_price != null ? String(Number(service.promo_price)) : ''
@@ -213,7 +214,7 @@ function ServicePriceEditor({ service, onChanged, onError }) {
           value={priceValue}
           onChange={(e) => setPriceValue(e.target.value)}
           placeholder={t('Normal')}
-          aria-label={t('Harga normal {name}', { name: service.name })}
+          aria-label={t('Harga normal {name}', { name: tService(service.name) })}
           disabled={busy}
         />
       </span>
@@ -225,7 +226,7 @@ function ServicePriceEditor({ service, onChanged, onError }) {
           value={promoValue}
           onChange={(e) => setPromoValue(e.target.value)}
           placeholder={t('Promo')}
-          aria-label={t('Harga promo {name}', { name: service.name })}
+          aria-label={t('Harga promo {name}', { name: tService(service.name) })}
           disabled={busy}
         />
       </span>

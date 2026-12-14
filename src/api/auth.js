@@ -21,7 +21,19 @@ export function buildLoginEmail(username) {
 // not the profiles table directly, so phone/role/username never reach the
 // wash/QC assignment dropdown. No longer anon-readable: the login screen
 // takes a typed username now and doesn't list anyone.
-export async function getActiveProfiles() {
+//
+// Several pickers on one screen ask for it at the same moment, so calls made
+// while a request is running share that request. Nothing is cached after it.
+let activeProfilesRequest = null
+
+export function getActiveProfiles() {
+  activeProfilesRequest ??= fetchActiveProfiles().finally(() => {
+    activeProfilesRequest = null
+  })
+  return activeProfilesRequest
+}
+
+async function fetchActiveProfiles() {
   const { data, error } = await supabase.from('active_staff_names').select('*').order('full_name')
   if (error) throw error
   return data

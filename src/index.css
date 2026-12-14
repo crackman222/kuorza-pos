@@ -1,3 +1,12 @@
+/* One variable file covers every weight. Self-hosted so nothing waits on
+   Google Fonts; the system font shows until it arrives. */
+@font-face {
+  font-family: 'Nunito';
+  src: url('./assets/fonts/nunito-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
 :root {
   --text: #6b6375;
   --text-h: #08060d;
@@ -11,36 +20,42 @@
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
 
-  --sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --sans: 'Nunito', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --heading: 'Nunito', system-ui, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
 
   /* Kuorza POS palette */
-  --pos-font: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --pos-blue: #2c6a9e;
-  --pos-blue-dark: #1f4e73;
-  --pos-blue-light: #dce9f3;
-  --pos-blue-lighter: #f0f6fb;
-  --pos-bg: #f6f7f8;
+  --pos-font: 'Nunito', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --pos-blue: #1177bb;
+  --pos-blue-dark: #0c5686;
+  --pos-blue-light: #d3eafa;
+  --pos-blue-lighter: #edf7fd;
+  --pos-bg: #eef6fb;
   --pos-surface: #ffffff;
-  --pos-surface-2: #fafafa;
-  --pos-border: rgba(0, 0, 0, 0.08);
-  --pos-border-soft: rgba(0, 0, 0, 0.06);
-  --pos-text: #16181c;
-  --pos-text-muted: rgba(0, 0, 0, 0.68);
-  --pos-text-faint: rgba(0, 0, 0, 0.56);
-  --pos-green-bg: #e3f3e8;
-  --pos-green-text: #276b45;
-  --pos-gray-bg: #eef0f2;
-  --pos-gray-text: #5b616b;
-  --pos-red-bg: #fbe4e4;
-  --pos-red-text: #a12f2f;
+  --pos-surface-2: #f4fafd;
+  --pos-border: #dbe8f1;
+  --pos-border-soft: #e6f0f6;
+  --pos-text: #12283a;
+  --pos-text-muted: #45596a;
+  --pos-text-faint: #586c7d;
+  --pos-green-bg: #dcf5e2;
+  --pos-green-text: #1f6a41;
+  --pos-gray-bg: #e6eef4;
+  --pos-gray-text: #4a5c6c;
+  --pos-red-bg: #ffe5e5;
+  --pos-red-text: #a82f36;
+  --pos-amber-bg: #fff0c9;
+  --pos-amber-text: #7d5200;
+  --pos-purple-bg: #eee6fd;
+  --pos-purple-text: #5b3a8f;
+  --pos-mint-bg: #d1f4e6;
+  --pos-mint-text: #14644a;
   --pos-radius: 10px;
   --pos-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
   /* RGB triplet (no alpha) so component rules can do rgba(var(--pos-ink), X)
      and get black-on-light / white-on-dark borders and translucent text
      without a separate override per opacity value. */
-  --pos-ink: 0, 0, 0;
+  --pos-ink: 16, 42, 67;
 
   /* Worker UI (phone) — from `design/Worker View Standalone.html`. The chunky
      buttons there are a solid face over a 3px hard shadow, so each one needs a
@@ -48,21 +63,19 @@
      it inverts to a light tint in dark mode (that's the point of it), which
      would light the button from below. Hence the separate *-press pair, which
      stays darker than its face in both themes. */
-  --pos-blue-press: #1f4e73;
-  --pos-green-solid: #2f7d52;
-  --pos-green-press: #235e3e;
-  --pos-green-soft: #e3f3e8;
-  --pos-green-soft-text: #235e3e;
+  --pos-blue-press: #0b5485;
+  --pos-green-solid: #1c7f53;
+  --pos-green-press: #125c3b;
+  --pos-green-soft: #dcf5e2;
+  --pos-green-soft-text: #125c3b;
   /* Left accent stripe for a ticket nobody has picked up yet. */
-  --pos-wait: #c3c9d1;
+  --pos-wait: #b9cddb;
 
   font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
   color-scheme: light dark;
   color: var(--text);
   background: var(--bg);
   font-synthesis: none;
-  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
@@ -109,34 +122,40 @@
    index.html before paint to avoid a light-mode flash). Same layout as
    light mode, just the token values invert. */
 :root[data-theme='dark'] {
-  --pos-ink: 255, 255, 255;
-  --pos-blue: #4a90c4;
-  --pos-blue-dark: #8fc4ec;
-  --pos-blue-light: #22344a;
-  --pos-blue-lighter: #1b2a3a;
-  --pos-bg: #15171c;
-  --pos-surface: #1c1f26;
-  --pos-surface-2: #262a33;
-  --pos-border: rgba(255, 255, 255, 0.1);
-  --pos-border-soft: rgba(255, 255, 255, 0.07);
-  --pos-text: #f1f2f4;
+  --pos-ink: 226, 240, 255;
+  --pos-blue: #1f78b8;
+  --pos-blue-dark: #93cdf5;
+  --pos-blue-light: #1f3d55;
+  --pos-blue-lighter: #1a3044;
+  --pos-bg: #0f1821;
+  --pos-surface: #18242f;
+  --pos-surface-2: #21303e;
+  --pos-border: #2a3b4a;
+  --pos-border-soft: #223241;
+  --pos-text: #eef5fb;
   /* Faint was 0.42 — about 3:1 on --pos-surface, too dim for the small
      labels and hints that use it. 0.58 clears 4.5:1. */
-  --pos-text-muted: rgba(255, 255, 255, 0.68);
-  --pos-text-faint: rgba(255, 255, 255, 0.58);
-  --pos-green-bg: #17351f;
-  --pos-green-text: #7fd79a;
-  --pos-gray-bg: #262931;
-  --pos-gray-text: #b7bcc4;
-  --pos-red-bg: #3a1f1f;
-  --pos-red-text: #f0a3a3;
+  --pos-text-muted: #b4c4d2;
+  --pos-text-faint: #9db0c0;
+  --pos-green-bg: #17392a;
+  --pos-green-text: #85dca4;
+  --pos-gray-bg: #263543;
+  --pos-gray-text: #b9c8d5;
+  --pos-red-bg: #43242a;
+  --pos-red-text: #f5a9ad;
+  --pos-amber-bg: #45381a;
+  --pos-amber-text: #f5cb76;
+  --pos-purple-bg: #382f52;
+  --pos-purple-text: #cfb9f4;
+  --pos-mint-bg: #15402f;
+  --pos-mint-text: #80e3bd;
   --pos-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --pos-blue-press: #24506f;
-  --pos-green-solid: #35855a;
+  --pos-blue-press: #124b75;
+  --pos-green-solid: #1f8055;
   --pos-green-press: #1d4c33;
   --pos-green-soft: #1b3527;
   --pos-green-soft-text: #86dda8;
-  --pos-wait: #474d57;
+  --pos-wait: #4a5f71;
   /* Legacy Vite-starter tokens (h1/h2, code) — must follow the toggle too. */
   --text: #9ca3af;
   --text-h: #f3f4f6;
@@ -154,21 +173,14 @@ body {
   margin: 0;
 }
 
-/* Smooth light/dark crossfade: the toggle just flips [data-theme] on <html>,
-   which instantly repoints every --pos-* custom property. Without this,
-   every color driven by those tokens (backgrounds, borders, text, icons)
-   would snap instead of fade. Scoped to color-ish properties only, so it
-   never fights layout transitions (e.g. the mobile sidebar's transform). */
-*,
-*::before,
-*::after {
+/* Feedback on the things people tap, and nothing else. There used to be a
+   color transition on every element (*), which made old phones repaint the
+   whole page on each change. Keep animations to transform and opacity. */
+button,
+a {
   transition:
-    background-color 0.25s ease,
-    border-color 0.25s ease,
-    color 0.25s ease,
-    box-shadow 0.25s ease,
-    fill 0.25s ease,
-    stroke 0.25s ease;
+    transform 0.12s ease-out,
+    background-color 0.12s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

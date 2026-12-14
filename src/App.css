@@ -200,6 +200,9 @@
 }
 
 .app-shell *,
+.worker-shell *,
+.start-modal-overlay,
+.start-modal-overlay *,
 .login-screen *,
 .loading-screen * {
   box-sizing: border-box;
@@ -207,39 +210,186 @@
 
 .app-shell button,
 .app-shell input,
+.app-shell select,
 .app-shell textarea,
+.worker-shell button,
+.worker-shell input,
+.worker-shell select,
+.worker-shell textarea,
+.start-modal button,
 .login-screen button,
 .login-screen input,
 .login-screen textarea {
   font-family: inherit;
 }
 
-/* ---- loading ---- */
-.loading-screen {
+/* ---- icons, logo, keyboard focus ---- */
+.icon {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+  vertical-align: -0.27em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.vehicle-icon {
+  width: 46px;
+  height: 46px;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: 16px;
+  background: var(--pos-blue-light);
+  color: var(--pos-blue);
+}
+
+.vehicle-icon svg {
+  width: 34px;
+  height: 34px;
+  fill: currentColor;
+}
+
+.vehicle-icon .foam {
+  fill: #fff;
+  stroke: var(--pos-blue);
+  stroke-width: 1.8;
+}
+
+.vehicle-icon .tone {
+  fill: var(--pos-blue-light);
+}
+
+.vehicle-icon-motor {
+  background: var(--pos-mint-bg);
+  color: var(--pos-green-solid);
+}
+
+.vehicle-icon-motor .tone {
+  fill: var(--pos-mint-bg);
+}
+
+.vehicle-icon-helm {
+  background: var(--pos-purple-bg);
+  color: #7d5cc0;
+}
+
+.vehicle-icon-helm .tone {
+  fill: var(--pos-purple-bg);
+}
+
+:root[data-theme='dark'] .vehicle-icon-mobil {
+  color: var(--pos-blue-dark);
+}
+
+:root[data-theme='dark'] .vehicle-icon-motor {
+  color: var(--pos-mint-text);
+}
+
+:root[data-theme='dark'] .vehicle-icon-helm {
+  color: var(--pos-purple-text);
+}
+
+/* The artwork is drawn on black, so it wears its background as a badge. */
+.brand-logo {
+  display: block;
+  width: 168px;
+  height: auto;
+  border-radius: 14px;
+}
+
+.app-shell :focus-visible,
+.worker-shell :focus-visible,
+.start-modal :focus-visible,
+.login-screen :focus-visible {
+  outline: 3px solid var(--pos-blue);
+  outline-offset: 2px;
+}
+
+/* ---- shared motion ----
+   Old phones have to keep up: only transform and opacity move, and nothing
+   loops outside loading, empty and login screens. None of these use a forwards
+   or both fill, because a transform left on a card or page would trap the
+   position: fixed popups rendered inside it. */
+@keyframes pop {
+  from {
+    transform: scale(0.5);
+  }
+  60% {
+    transform: scale(1.15);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes bob {
+  to {
+    transform: translateY(-9px);
+  }
+}
+
+/* ---- loading ---- */
+.loading-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
   height: 100vh;
   height: 100svh;
   width: 100%;
   background: var(--pos-bg);
   color: var(--pos-text-muted);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Inside a page (a ticket loading), fill the content area, not the screen. */
+.app-content .loading-screen,
+.worker-content .loading-screen {
+  height: 60vh;
+}
+
+/* Three soap bubbles, drawn once and moved as one layer. Every "Memuat..." in
+   the app gets them. */
+.loading-screen::before,
+.riwayat-loading::before {
+  content: '';
+  display: block;
+  width: 62px;
+  height: 18px;
+  background:
+    radial-gradient(circle closest-side, var(--pos-blue) 96%, transparent) 0 0 / 18px 18px no-repeat,
+    radial-gradient(circle closest-side, var(--pos-wait) 96%, transparent) 50% 0 / 18px 18px no-repeat,
+    radial-gradient(circle closest-side, var(--pos-blue-light) 96%, transparent) 100% 0 / 18px 18px no-repeat;
+  animation: bob 0.55s ease-in-out infinite alternate;
+}
+
+.riwayat-loading::before {
+  margin: 0 auto 12px;
 }
 
 /* ---- shared headings inside the dashboard ---- */
 .app-content h1 {
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 26px;
+  font-weight: 800;
   letter-spacing: normal;
   color: var(--pos-text);
   margin: 0 0 20px;
 }
 
 .transaksi-section-label {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 800;
   color: var(--pos-text);
   margin: 0 0 12px;
 }
@@ -274,7 +424,7 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: 12px;
   border: 1px solid var(--pos-border);
   background: var(--pos-surface);
   cursor: pointer;
@@ -312,69 +462,51 @@
 }
 
 .app-sidebar-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   padding: 0 20px 20px;
-  border-bottom: 1px solid var(--pos-border-soft);
-  margin-bottom: 16px;
+  margin-bottom: 4px;
 }
 
 .app-sidebar-brand-mark {
   width: 36px;
   height: 36px;
   flex: none;
-  border-radius: 8px;
+  border-radius: 12px;
   object-fit: cover;
-}
-
-.app-sidebar-brand-name {
-  font-weight: 700;
-  font-size: 13.5px;
-  line-height: 1.25;
-  color: var(--pos-text);
 }
 
 .app-sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 0 12px;
+  gap: 4px;
+  padding: 0 8px;
 }
 
 .app-sidebar-link {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 12px;
-  border-radius: 8px;
-  color: rgba(var(--pos-ink), 0.7);
-  font-weight: 500;
-  font-size: 13px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  color: var(--pos-text-muted);
+  font-weight: 700;
+  font-size: 15px;
   text-decoration: none;
   cursor: pointer;
 }
 
 .app-sidebar-link:hover {
-  background: rgba(var(--pos-ink), 0.04);
+  background: var(--pos-blue-lighter);
 }
 
 .app-sidebar-link.active {
   background: var(--pos-blue);
   color: #fff;
-  font-weight: 600;
+  font-weight: 800;
 }
 
-.app-sidebar-link-dot {
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border-radius: 2px;
-  background: rgba(var(--pos-ink), 0.25);
-}
-
-.app-sidebar-link.active .app-sidebar-link-dot {
-  background: #fff;
+/* Who's signed in. The header shows this on a wide screen. */
+.app-sidebar-user {
+  display: none;
 }
 
 .app-main {
@@ -404,8 +536,8 @@
 }
 
 .app-header-date {
-  font-weight: 500;
-  font-size: 13px;
+  font-weight: 600;
+  font-size: 14px;
   color: var(--pos-text-muted);
 }
 
@@ -416,8 +548,8 @@
 }
 
 .app-header-avatar {
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   flex: none;
   border-radius: 50%;
   background: var(--pos-blue-light);
@@ -425,13 +557,13 @@
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--pos-blue-dark);
 }
 
 .app-header-name {
-  font-weight: 500;
-  font-size: 13px;
+  font-weight: 600;
+  font-size: 14px;
   color: var(--pos-text);
 }
 
@@ -439,7 +571,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   border: 1px solid var(--pos-border);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--pos-text-faint);
 }
@@ -449,10 +581,10 @@
   border: 1px solid var(--pos-border);
   background: var(--pos-surface);
   color: var(--pos-text-muted);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 6px 10px;
-  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 999px;
   cursor: pointer;
 }
 
@@ -475,28 +607,46 @@
 .btn-primary,
 .btn-secondary,
 .btn-danger {
-  border-radius: 8px;
-  padding: 12px;
-  font-size: 13px;
-  font-weight: 600;
+  border-radius: 16px;
+  padding: 12px 18px;
+  font-size: 15px;
+  font-weight: 800;
   cursor: pointer;
   text-align: center;
   border: 1px solid transparent;
 }
 
+/* Hard little shadow instead of a soft one: no blur to paint, and the button
+   visibly sinks when pressed. */
 .btn-primary {
   background: var(--pos-blue);
   color: #fff;
+  box-shadow: 0 3px 0 var(--pos-blue-press);
+}
+
+.btn-primary:active:not(:disabled),
+.ticket-submit:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+
+.btn-secondary:active:not(:disabled),
+.btn-danger:active:not(:disabled),
+.service-card:active,
+.service-menu-tile:active,
+.worker-chip:active,
+.payment-method-button:active {
+  transform: scale(0.96);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--pos-blue-dark);
+  background: var(--pos-blue-press);
 }
 
 .btn-secondary {
   background: var(--pos-surface);
   color: var(--pos-text);
-  border-color: rgba(var(--pos-ink), 0.15);
+  border-color: var(--pos-border);
 }
 
 .btn-secondary:hover:not(:disabled) {
@@ -509,7 +659,7 @@
 }
 
 .btn-danger:hover:not(:disabled) {
-  filter: brightness(0.96);
+  border-color: currentColor;
 }
 
 .btn-primary:disabled,
@@ -523,9 +673,9 @@
   color: var(--pos-red-text);
   background: var(--pos-red-bg);
   padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 500;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
   margin: 8px 0;
 }
 
@@ -533,19 +683,19 @@
   color: var(--pos-blue-dark);
   background: var(--pos-blue-light);
   padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 500;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
   margin: 8px 0;
 }
 
 .status-badge {
   display: inline-flex;
   width: fit-content;
-  font-size: 10.5px;
-  font-weight: 600;
-  padding: 5px 10px;
-  border-radius: 20px;
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 6px 11px;
+  border-radius: 999px;
   line-height: 1;
 }
 
@@ -560,18 +710,18 @@
 }
 
 .status-diproses {
-  background: #fdecc8;
-  color: #8a5a00;
+  background: var(--pos-amber-bg);
+  color: var(--pos-amber-text);
 }
 
 .status-qc {
-  background: #ede4fb;
-  color: #5b3a8f;
+  background: var(--pos-purple-bg);
+  color: var(--pos-purple-text);
 }
 
 .status-selesai {
-  background: #d8f3e8;
-  color: #1f7a5c;
+  background: var(--pos-mint-bg);
+  color: var(--pos-mint-text);
 }
 
 .status-closed {
@@ -598,38 +748,63 @@
   padding: 20px;
   box-sizing: border-box;
   background: var(--pos-bg);
+  position: relative;
+  overflow: hidden;
 }
 
 .login-card {
   width: 100%;
   max-width: 420px;
   background: var(--pos-surface);
-  border: 1px solid var(--pos-border);
-  border-radius: 16px;
-  padding: 36px 32px;
+  border: none;
+  border-radius: 32px;
+  padding: 58px 28px 32px;
   text-align: center;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 6px 0 rgba(var(--pos-ink), 0.06);
+  animation: rise-in 0.25s ease-out;
 }
 
-.login-brand-mark {
-  width: 48px;
-  height: 48px;
-  border-radius: 10px;
-  object-fit: cover;
-  margin: 0 auto 14px;
+.login-card .brand-logo {
+  width: 220px;
+  margin: 0 auto 18px;
+}
+
+/* Soap bubbles drifting up behind the card. */
+.login-bubbles i {
+  position: absolute;
+  bottom: -90px;
+  left: 8%;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3px solid var(--pos-blue-light);
+  background: radial-gradient(circle at 32% 30%, var(--pos-surface) 0 12%, transparent 13%);
+  animation: float-up 13s linear infinite;
+}
+
+.login-bubbles i:nth-child(2) { left: 78%; animation-duration: 16s; animation-delay: -5s; }
+.login-bubbles i:nth-child(3) { left: 30%; width: 34px; height: 34px; animation-duration: 10s; animation-delay: -3s; }
+.login-bubbles i:nth-child(4) { left: 62%; width: 42px; height: 42px; animation-duration: 12s; animation-delay: -9s; }
+.login-bubbles i:nth-child(5) { left: 90%; width: 28px; height: 28px; animation-duration: 9s; animation-delay: -2s; }
+.login-bubbles i:nth-child(6) { left: 1%; width: 30px; height: 30px; animation-duration: 11s; animation-delay: -7s; }
+
+@keyframes float-up {
+  to {
+    transform: translateY(calc(-100vh - 180px));
+  }
 }
 
 .login-card h1 {
-  font-size: 22px;
-  font-weight: 800;
+  font-size: 28px;
+  font-weight: 900;
   letter-spacing: normal;
   color: var(--pos-text);
   margin: 2px 0;
 }
 
 .login-subtitle {
-  font-size: 12.5px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--pos-text-faint);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -637,8 +812,8 @@
 }
 
 .login-instruction {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--pos-text-muted);
   margin: 0 0 14px;
 }
@@ -654,17 +829,17 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--pos-text-muted);
 }
 
 .login-form input {
-  padding: 11px 12px;
-  border: 1px solid rgba(var(--pos-ink), 0.12);
-  border-radius: 10px;
-  background: var(--pos-surface);
-  font-size: 14px;
+  padding: 14px 16px;
+  border: 2px solid var(--pos-border);
+  border-radius: 16px;
+  background: var(--pos-surface-2);
+  font-size: 16px;
   color: var(--pos-text);
 }
 
@@ -675,8 +850,8 @@
 
 .login-submit {
   margin-top: 4px;
-  padding: 12px;
-  font-size: 14px;
+  padding: 15px;
+  font-size: 17px;
 }
 
 /* Empty and full-width when Cloudflare passes a login through silently
@@ -695,9 +870,9 @@
 .name-picker-button {
   padding: 14px 12px;
   border: 1px solid rgba(var(--pos-ink), 0.12);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--pos-surface);
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
   color: var(--pos-text);
   cursor: pointer;
@@ -745,7 +920,7 @@
 
 .pin-pad-error {
   color: var(--pos-red-text);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   margin: 0 0 10px;
 }
@@ -760,7 +935,7 @@
 .pin-pad-grid button {
   width: 64px;
   height: 56px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1px solid rgba(var(--pos-ink), 0.1);
   background: var(--pos-surface-2);
   font-size: 18px;
@@ -813,14 +988,14 @@
 
 .service-picker-empty {
   color: var(--pos-text-faint);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .service-card {
   position: relative;
   background: var(--pos-surface);
-  border: 1px solid rgba(var(--pos-ink), 0.08);
-  border-radius: 10px;
+  border: 2px solid var(--pos-border);
+  border-radius: 20px;
   padding: 16px;
   cursor: pointer;
   display: flex;
@@ -830,29 +1005,29 @@
 }
 
 .service-card:hover {
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
-  border-color: rgba(var(--pos-ink), 0.15);
+  border-color: var(--pos-wait);
 }
 
 .service-card.selected {
   border-color: var(--pos-blue);
-  box-shadow: 0 0 0 1px var(--pos-blue) inset;
+  background: var(--pos-blue-lighter);
 }
 
 .service-card-qty {
   position: absolute;
   top: -8px;
   right: -8px;
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: var(--pos-blue);
   color: #fff;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
+  animation: pop 0.22s ease-out;
 }
 
 .service-card-name {
@@ -864,7 +1039,7 @@
 
 .service-card-price {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--pos-text);
 }
 
@@ -873,7 +1048,7 @@
   flex: none;
   background: var(--pos-surface);
   border: 1px solid rgba(var(--pos-ink), 0.08);
-  border-radius: 12px;
+  border-radius: 24px;
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -920,7 +1095,7 @@
 
 .ticket-staff-fields .staff-picker-select {
   width: 100%;
-  font-size: 13.5px;
+  font-size: 14.5px;
   padding: 10px 12px;
 }
 
@@ -940,12 +1115,12 @@
 .ticket-panel input,
 .ticket-panel select,
 .ticket-panel textarea {
-  font-size: 13.5px;
-  font-weight: 500;
+  font-size: 14.5px;
+  font-weight: 600;
   color: var(--pos-text);
   padding: 10px 12px;
   border: 1px solid rgba(var(--pos-ink), 0.15);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--pos-surface);
 }
 
@@ -972,7 +1147,7 @@
 }
 
 .ticket-lines-empty {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--pos-text-faint);
   text-align: center;
   padding: 18px 0;
@@ -994,13 +1169,13 @@
 }
 
 .ticket-line-name {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--pos-text);
 }
 
 .ticket-line-unit {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--pos-text-faint);
 }
 
@@ -1011,12 +1186,12 @@
 }
 
 .ticket-line-qty button {
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  border: 1px solid rgba(var(--pos-ink), 0.15);
-  background: var(--pos-surface);
-  font-size: 13px;
+  border: none;
+  background: var(--pos-blue-light);
+  font-size: 16px;
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
@@ -1024,17 +1199,18 @@
   align-items: center;
   justify-content: center;
   padding: 0;
+  color: var(--pos-blue-dark);
 }
 
 .ticket-line-qty span {
   min-width: 16px;
   text-align: center;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 
 .ticket-line-total {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--pos-text);
   white-space: nowrap;
@@ -1044,7 +1220,7 @@
   border: none;
   background: transparent;
   color: rgba(var(--pos-ink), 0.55);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   padding: 0;
@@ -1077,8 +1253,8 @@
 .transaksi-summary>div {
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--pos-text-muted);
 }
 
@@ -1104,6 +1280,16 @@
   gap: 8px;
 }
 
+.laporan-date input {
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--pos-border);
+  border-radius: 12px;
+  background: var(--pos-surface);
+  color: var(--pos-text);
+  font-size: 14px;
+}
+
 /* Promo checkbox under the subtotal, with what the promo saves beside it */
 .transaksi-summary .transaksi-promo-row {
   justify-content: space-between;
@@ -1118,7 +1304,7 @@
   flex-direction: row;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--pos-text);
   cursor: pointer;
@@ -1149,14 +1335,15 @@
   color: #fff;
   border: none;
   padding: 13px;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 700;
+  border-radius: 16px;
+  font-size: 16px;
+  font-weight: 800;
   cursor: pointer;
+  box-shadow: 0 3px 0 var(--pos-blue-press);
 }
 
 .ticket-submit:hover:not(:disabled) {
-  background: var(--pos-blue-dark);
+  background: var(--pos-blue-press);
 }
 
 .ticket-submit:disabled {
@@ -1188,16 +1375,16 @@
 .riwayat-search input {
   padding: 9px 12px;
   border: 1px solid rgba(var(--pos-ink), 0.15);
-  border-radius: 8px;
-  font-size: 13px;
+  border-radius: 12px;
+  font-size: 14px;
   min-width: 220px;
 }
 
 .riwayat-search select {
   padding: 9px 12px;
   border: 1px solid rgba(var(--pos-ink), 0.15);
-  border-radius: 8px;
-  font-size: 13px;
+  border-radius: 12px;
+  font-size: 14px;
   background: var(--pos-surface);
   color: var(--pos-text);
 }
@@ -1212,14 +1399,14 @@
   color: #fff;
   border: none;
   padding: 9px 16px;
-  border-radius: 8px;
-  font-size: 13px;
+  border-radius: 12px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .riwayat-search button:hover {
-  background: var(--pos-blue-dark);
+  background: var(--pos-blue-press);
 }
 
 /* Payment method toggles — each one independent, matched with OR. Active
@@ -1237,7 +1424,7 @@
   border-radius: 999px;
   background: var(--pos-surface);
   color: var(--pos-text);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -1247,9 +1434,9 @@
 }
 
 .riwayat-payment-toggle.active {
-  background: var(--pos-text);
-  border-color: var(--pos-text);
-  color: var(--pos-surface);
+  background: var(--pos-blue);
+  border-color: var(--pos-blue);
+  color: #fff;
 }
 
 .riwayat-export {
@@ -1260,15 +1447,15 @@
 }
 
 .riwayat-period-label {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--pos-text-faint);
 }
 
 .riwayat-export select {
   padding: 9px 12px;
   border: 1px solid rgba(var(--pos-ink), 0.15);
-  border-radius: 8px;
-  font-size: 13px;
+  border-radius: 12px;
+  font-size: 14px;
   background: var(--pos-surface);
   color: var(--pos-text);
 }
@@ -1281,7 +1468,7 @@
 .riwayat-export .btn-secondary {
   width: auto;
   padding: 9px 16px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .stat-cards {
@@ -1293,42 +1480,58 @@
 
 .stat-card {
   background: var(--pos-surface);
-  border: 1px solid rgba(var(--pos-ink), 0.07);
-  border-radius: 10px;
+  border: 1px solid var(--pos-border);
+  border-radius: 22px;
   padding: 16px 18px;
   display: flex;
   flex-direction: column;
 }
 
 .stat-card-label {
-  font-size: 11.5px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 700;
   color: var(--pos-text-faint);
   margin-bottom: 8px;
 }
 
 .stat-card-value {
-  font-size: 26px;
-  font-weight: 700;
+  font-size: 28px;
+  font-weight: 800;
   color: var(--pos-text);
 }
 
 .stat-card-value-accent {
-  color: var(--pos-blue);
+  color: var(--pos-blue-dark);
 }
 
 .riwayat-loading,
 .riwayat-empty {
   text-align: center;
-  color: var(--pos-text-faint);
-  font-size: 13px;
-  padding: 40px 0;
+  color: var(--pos-text-muted);
+  font-size: 15px;
+  font-weight: 700;
+  padding: 40px 16px;
+}
+
+/* A happy soap bubble keeps every empty list company. */
+.riwayat-empty::before {
+  content: '';
+  display: block;
+  width: 96px;
+  height: 84px;
+  margin: 0 auto 16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 84' fill='none' stroke='%231177bb' stroke-width='3' stroke-linecap='round'%3E%3Ccircle cx='42' cy='46' r='34' fill='%23d3eafa'/%3E%3Cpath d='M21 37a24 24 0 0 1 12-13' stroke='%23fff' stroke-width='5'/%3E%3Cpath d='M32 45v3M52 45v3M35 56c4 5 10 5 14 0'/%3E%3Ccircle cx='82' cy='18' r='10' fill='%23d3eafa'/%3E%3Ccircle cx='86' cy='46' r='5' fill='%23d3eafa'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: bob 1.8s ease-in-out infinite alternate;
+}
+
+.riwayat-empty .btn-primary {
+  margin-top: 16px;
 }
 
 .riwayat-table {
   background: var(--pos-surface);
-  border: 1px solid rgba(var(--pos-ink), 0.07);
-  border-radius: 10px;
+  border: 1px solid var(--pos-border);
+  border-radius: 22px;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
@@ -1344,7 +1547,7 @@
   border-bottom: 1px solid rgba(var(--pos-ink), 0.06);
   text-decoration: none;
   color: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   color: rgba(var(--pos-ink), 0.65);
 }
@@ -1442,7 +1645,7 @@
   padding: 14px 18px 18px;
   background: var(--pos-bg);
   border-bottom: 1px solid rgba(var(--pos-ink), 0.06);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--pos-text);
 }
 
@@ -1472,21 +1675,47 @@
   text-decoration: none;
 }
 
+.riwayat-expand-photo {
+  flex: 1 1 260px;
+  max-width: 540px;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.riwayat-photo-group {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pos-text-muted);
+}
+
+/* Up to 10 per ticket, so a grid of square thumbnails that fills the width
+   (about 4 across on a phone) rather than one big image; each opens full size
+   in a new tab. */
+.riwayat-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+
 .riwayat-expand-image {
   display: block;
-  max-width: 220px;
-  max-height: 220px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: 12px;
   border: 1px solid var(--pos-border);
 }
 
 .riwayat-table-head {
-  font-size: 10.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 800;
   color: var(--pos-text-faint);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  text-transform: none;
+  letter-spacing: 0;
   cursor: default;
 }
 
@@ -1494,7 +1723,7 @@
    their own leading column, hence the shared rule. */
 .riwayat-plate,
 .riwayat-service {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--pos-text);
 }
@@ -1508,7 +1737,7 @@
 }
 
 .riwayat-total {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--pos-text);
 }
@@ -1536,11 +1765,12 @@
 
 .struk-card,
 .detail-card {
+  animation: rise-in 0.2s ease-out;
   width: 100%;
   max-width: 420px;
   background: var(--pos-surface);
   border: 1px solid rgba(var(--pos-ink), 0.08);
-  border-radius: 14px;
+  border-radius: 20px;
   padding: 32px;
 }
 
@@ -1549,23 +1779,23 @@
 }
 
 .struk-check {
-  width: 56px;
-  height: 56px;
+  width: 68px;
+  height: 68px;
   border-radius: 50%;
   background: var(--pos-green-bg);
   color: var(--pos-green-text);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 26px;
+  font-size: 34px;
   font-weight: 700;
   margin: 0 auto 16px;
+  animation: pop 0.3s ease-out;
 }
 
 .struk-check-pending {
-  background: #fdecc8;
-  color: #8a5a00;
-  font-size: 22px;
+  background: var(--pos-amber-bg);
+  color: var(--pos-amber-text);
 }
 
 .struk-card h1 {
@@ -1576,7 +1806,7 @@
 }
 
 .struk-meta {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--pos-text-muted);
   margin: 2px 0;
 }
@@ -1592,8 +1822,9 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  font-size: 13px;
-  font-weight: 500;
+  gap: 14px;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--pos-text);
   padding: 5px 0;
   text-align: left;
@@ -1616,18 +1847,18 @@
 .struk-item {
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--pos-text);
 }
 
 .struk-notes {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--pos-text-muted);
   text-align: left;
   background: var(--pos-bg);
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 12px;
   margin-top: 14px;
 }
 
@@ -1636,7 +1867,7 @@
   width: 100%;
   padding: 13px;
   font-size: 14px;
-  border-radius: 10px;
+  border-radius: 14px;
 }
 
 .detail-card-header {
@@ -1648,7 +1879,7 @@
 
 .detail-card-code {
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--pos-text-muted);
 }
 
@@ -1681,6 +1912,7 @@
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+  gap: 6px;
 }
 
 .overdue-alert {
@@ -1690,10 +1922,10 @@
   background: var(--pos-red-bg);
   color: var(--pos-red-text);
   border: 1px solid rgba(var(--pos-ink), 0.08);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 12px 16px;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   line-height: 1.5;
   margin-bottom: 20px;
 }
@@ -1717,7 +1949,7 @@
   border-radius: 999px;
   background: var(--pos-red-bg);
   color: var(--pos-red-text);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
   vertical-align: middle;
@@ -1733,13 +1965,13 @@
 }
 
 .katalog-note {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--pos-text-faint);
   margin: -12px 0 20px;
 }
 
 .riwayat-scope-note {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--pos-text-faint);
   margin: -8px 0 20px;
 }
@@ -1780,7 +2012,7 @@
 
 .service-category {
   border: 1px solid var(--pos-border);
-  border-radius: 12px;
+  border-radius: 18px;
   background: var(--pos-surface);
 }
 
@@ -1792,7 +2024,7 @@
   align-items: center;
   gap: 10px;
   border: none;
-  border-radius: 12px;
+  border-radius: 18px;
   background: transparent;
   color: var(--pos-text);
   font-family: inherit;
@@ -1807,7 +2039,7 @@
 }
 
 .service-category-meta {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--pos-text-muted);
 }
 
@@ -1821,8 +2053,9 @@
   border-radius: 999px;
   background: var(--pos-blue);
   color: #fff;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
+  animation: pop 0.22s ease-out;
 }
 
 /* Drawn chevron rather than a glyph, so it renders the same everywhere */
@@ -1852,14 +2085,15 @@
 
 .service-menu-tile {
   position: relative;
-  min-height: 74px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  border: 1px solid var(--pos-border);
-  border-radius: 12px;
+  min-height: 78px;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: center;
+  align-items: center;
+  column-gap: 10px;
+  border: 2px solid var(--pos-border);
+  border-radius: 22px;
   background: var(--pos-surface);
   color: var(--pos-text);
   font-family: inherit;
@@ -1878,22 +2112,26 @@
   background: var(--pos-blue-lighter);
 }
 
+.service-menu-tile .vehicle-icon {
+  grid-row: span 2;
+}
+
 .service-menu-tile-label {
+  line-height: 1.15;
   font-size: 15px;
-  font-weight: 700;
-  /* Clears the count badge in the corner. */
-  padding-right: 26px;
+  font-weight: 800;
+  margin-top: 2px;
 }
 
 .service-menu-tile-meta {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--pos-text-muted);
 }
 
 .service-menu-tile .service-category-count {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: -7px;
+  right: -5px;
 }
 
 /* Wider than the confirm dialogs .start-modal was written for — it holds a
@@ -1923,17 +2161,22 @@ body.service-menu-open .worker-content {
    action bar stacked on the tab bar. Flagged by a class rather than a
    `.worker-ui` ancestor, because the popup is portalled out to <body>. */
 .service-menu-overlay-worker {
-  padding-top: calc(124px + env(safe-area-inset-top));
-  padding-bottom: calc(128px + env(safe-area-inset-bottom));
+  padding-top: calc(24px + env(safe-area-inset-top));
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
 }
 
 /* Qualified with .start-modal so these win over its own narrower max-width,
    which is defined further down the file. */
 .start-modal.service-menu-modal {
   max-width: 560px;
-  max-height: 80%;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
+}
+
+/* Focused only so the keyboard follows it here; it isn't a control itself. */
+.start-modal:focus {
+  outline: none;
 }
 
 /* Everything but the grid keeps its natural height... */
@@ -1947,7 +2190,7 @@ body.service-menu-open .worker-content {
    that work: a flex item defaults to min-height: auto, so without it the
    grid refuses to shrink and pushes the popup past its own max-height —
    which is how the long sections ended up clipped top and bottom. */
-.service-menu-modal-grid {
+.start-modal .service-menu-modal-grid {
   grid-template-columns: repeat(2, 1fr);
   gap: 10px;
   flex: 1 1 auto;
@@ -1974,11 +2217,11 @@ body.service-menu-open .worker-content {
 .service-menu-overlay-worker .service-card {
   padding: 14px 12px;
   min-height: 84px;
-  border-radius: 12px;
+  border-radius: 18px;
 }
 
 .service-menu-overlay-worker .service-card-name {
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
 }
 
@@ -2003,9 +2246,9 @@ body.service-menu-open .worker-content {
   width: 100%;
   max-width: 120px;
   padding: 6px 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   border: 1px solid var(--pos-border);
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--pos-surface);
   color: var(--pos-text);
 }
@@ -2020,7 +2263,7 @@ body.service-menu-open .worker-content {
 .service-card-normal-price {
   color: var(--pos-text-muted, #8a8f98);
   text-decoration: line-through;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .service-card-normal-price {
@@ -2037,9 +2280,9 @@ body.service-menu-open .worker-content {
 .katalog-stock-actions input {
   width: 68px;
   padding: 6px 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   border: 1px solid var(--pos-border);
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--pos-surface);
   color: var(--pos-text);
 }
@@ -2055,7 +2298,7 @@ body.service-menu-open .worker-content {
 }
 
 .service-card-stock {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--pos-text-faint);
 }
@@ -2079,9 +2322,9 @@ body.service-menu-open .worker-content {
   flex-shrink: 0;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--pos-blue-lighter);
-  color: var(--pos-blue);
+  color: var(--pos-blue-dark);
 }
 
 .katalog-service-icon svg {
@@ -2102,16 +2345,17 @@ body.service-menu-open .worker-content {
   padding: 5px 10px;
   border-radius: 999px;
   border: 1px solid var(--pos-border);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pos-text-faint);
+  background: var(--pos-surface-2);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pos-text-muted);
   cursor: pointer;
   white-space: nowrap;
 }
 
 .wash-proof-btn.has-photo {
   border-color: var(--pos-blue);
-  color: var(--pos-blue);
+  color: var(--pos-blue-dark);
   background: var(--pos-blue-lighter);
 }
 
@@ -2134,7 +2378,7 @@ body.service-menu-open .worker-content {
   width: 56px;
   height: 56px;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: 12px;
   border: 1px solid var(--pos-border);
 }
 
@@ -2142,7 +2386,7 @@ body.service-menu-open .worker-content {
   animation: overlay-fade-in 0.2s ease-out;
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(9, 28, 44, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2157,20 +2401,21 @@ body.service-menu-open .worker-content {
   max-height: 100%;
   overflow-y: auto;
   background: var(--pos-surface);
-  border: 1px solid rgba(var(--pos-ink), 0.08);
-  border-radius: 14px;
+  border: 1px solid var(--pos-border);
+  border-radius: 28px;
   padding: 22px;
   color: var(--pos-text);
 }
 
 .start-modal-title {
   margin: 0 0 6px;
-  font-size: 18px;
+  font-size: 20px;
+  font-weight: 800;
 }
 
 .start-modal-hint {
   margin: 0 0 16px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--pos-text-faint);
 }
 
@@ -2181,9 +2426,9 @@ body.service-menu-open .worker-content {
   align-items: baseline;
   margin: 0 0 14px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--pos-surface-2);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--pos-text-muted);
 }
 
@@ -2211,7 +2456,7 @@ body.service-menu-open .worker-content {
   width: 100%;
   max-height: 220px;
   object-fit: contain;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1px solid var(--pos-border);
   background: var(--pos-surface-2);
 }
@@ -2241,7 +2486,7 @@ body.service-menu-open .worker-content {
 .photo-lightbox-image {
   max-width: 100%;
   max-height: 100%;
-  border-radius: 12px;
+  border-radius: 18px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
 }
 
@@ -2283,7 +2528,7 @@ body.service-menu-open .worker-content {
 .camera-preview {
   max-width: 100%;
   max-height: 100%;
-  border-radius: 12px;
+  border-radius: 18px;
   background: #000;
 }
 
@@ -2297,7 +2542,7 @@ body.service-menu-open .worker-content {
   margin: 0;
   text-align: center;
   color: var(--pos-red-text);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .camera-actions {
@@ -2319,7 +2564,7 @@ body.service-menu-open .worker-content {
 .laporan-panel {
   background: var(--pos-surface);
   border: 1px solid rgba(var(--pos-ink), 0.07);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 20px;
 }
 
@@ -2359,24 +2604,32 @@ body.service-menu-open .worker-content {
 .rev-bar {
   width: 30px;
   max-width: 60%;
-  background: #c9d8e6;
-  border-radius: 4px 4px 0 0;
+  background: var(--pos-wait);
+  border-radius: 10px 10px 4px 4px;
 }
 
 .rev-bar-today {
   background: var(--pos-blue);
 }
 
+.rev-bar-amount {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--pos-text-muted);
+}
+
 .rev-bar-label {
-  font-size: 10px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--pos-text-muted);
 }
 
 .payment-breakdown-bar {
   display: flex;
   height: 14px;
-  border-radius: 8px;
+  border-radius: 12px;
   overflow: hidden;
   margin-bottom: 14px;
   background: var(--pos-bg);
@@ -2391,8 +2644,8 @@ body.service-menu-open .worker-content {
 .payment-breakdown-row {
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--pos-text);
 }
 
@@ -2447,7 +2700,7 @@ body.service-menu-open .worker-content {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .popular-service-name {
@@ -2461,7 +2714,7 @@ body.service-menu-open .worker-content {
 .popular-service-count {
   flex: none;
   font-weight: 700;
-  color: var(--pos-blue);
+  color: var(--pos-blue-dark);
 }
 
 .popular-service-track {
@@ -2474,7 +2727,7 @@ body.service-menu-open .worker-content {
 .popular-service-fill {
   height: 100%;
   border-radius: 4px;
-  background: #c9d8e6;
+  background: var(--pos-wait);
 }
 
 .popular-service-row.is-top .popular-service-fill {
@@ -2482,7 +2735,7 @@ body.service-menu-open .worker-content {
 }
 
 .popular-service-revenue {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--pos-text-faint);
 }
 
@@ -2499,7 +2752,7 @@ body.service-menu-open .worker-content {
 }
 
 .laporan-panel-subtitle {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--pos-text-faint);
   margin: 0;
 }
@@ -2507,8 +2760,8 @@ body.service-menu-open .worker-content {
 .laporan-panel-header select {
   padding: 9px 12px;
   border: 1px solid rgba(var(--pos-ink), 0.15);
-  border-radius: 8px;
-  font-size: 13px;
+  border-radius: 12px;
+  font-size: 14px;
   background: var(--pos-surface);
   color: var(--pos-text);
   cursor: pointer;
@@ -2532,7 +2785,7 @@ body.service-menu-open .worker-content {
   gap: 12px;
   padding: 10px 14px;
   border: 1px solid rgba(var(--pos-ink), 0.07);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--pos-surface);
 }
 
@@ -2561,7 +2814,7 @@ body.service-menu-open .worker-content {
   border-radius: 999px;
   background: var(--pos-blue);
   color: #fff;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.3px;
@@ -2620,7 +2873,7 @@ body.service-menu-open .worker-content {
 }
 
 .worker-leaderboard-name {
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
   color: var(--pos-text);
   overflow: hidden;
@@ -2637,7 +2890,7 @@ body.service-menu-open .worker-content {
   flex: none;
   font-size: 18px;
   font-weight: 800;
-  color: var(--pos-blue);
+  color: var(--pos-blue-dark);
 }
 
 @media (max-width: 960px) {
@@ -2668,11 +2921,11 @@ body.service-menu-open .worker-content {
 .payment-method-button {
   flex: 1;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 12px;
   border: 1px solid rgba(var(--pos-ink), 0.15);
   background: var(--pos-surface);
   color: var(--pos-text);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -2689,7 +2942,7 @@ body.service-menu-open .worker-content {
 }
 
 .pay-toggle-note {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--pos-text-faint);
   margin: 0 0 14px;
   line-height: 1.5;
@@ -2705,7 +2958,7 @@ body.service-menu-open .worker-content {
   margin-top: 16px;
   padding: 16px;
   background: var(--pos-bg);
-  border-radius: 10px;
+  border-radius: 14px;
 }
 
 .payment-form-trigger {
@@ -2748,7 +3001,7 @@ body.service-menu-open .worker-content {
 }
 
 .staf-section-note {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--pos-text-faint);
   margin: 0 0 14px;
 }
@@ -2761,7 +3014,7 @@ body.service-menu-open .worker-content {
 }
 
 .staf-username {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--pos-text-faint);
 }
 
@@ -2785,7 +3038,7 @@ body.service-menu-open .worker-content {
   align-items: center;
   gap: 8px;
   margin-bottom: 14px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--pos-text-muted);
   cursor: pointer;
@@ -2815,12 +3068,12 @@ body.service-menu-open .worker-content {
 
 .staf-form-grid input,
 .staf-form-grid select {
-  font-size: 13.5px;
-  font-weight: 500;
+  font-size: 14.5px;
+  font-weight: 600;
   color: var(--pos-text);
   padding: 10px 12px;
   border: 1px solid rgba(var(--pos-ink), 0.15);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--pos-surface);
 }
 
@@ -2830,10 +3083,10 @@ body.service-menu-open .worker-content {
 
 .staf-edit-row input,
 .staf-edit-row select {
-  font-size: 13px;
+  font-size: 14px;
   padding: 7px 10px;
   border: 1px solid rgba(var(--pos-ink), 0.15);
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--pos-surface);
   color: var(--pos-text);
   width: 100%;
@@ -2864,7 +3117,7 @@ body.service-menu-open .worker-content {
 
 .upah-stat-sub {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--pos-text-faint);
 }
 
@@ -2881,7 +3134,7 @@ body.service-menu-open .worker-content {
   flex: 1 1 320px;
   min-width: 0;
   border: 1px solid var(--pos-border);
-  border-radius: 12px;
+  border-radius: 18px;
   background: var(--pos-surface);
 }
 
@@ -2897,7 +3150,7 @@ body.service-menu-open .worker-content {
   align-items: center;
   gap: 10px;
   border: none;
-  border-radius: 12px;
+  border-radius: 18px;
   background: transparent;
   color: var(--pos-text);
   font-family: inherit;
@@ -2971,7 +3224,7 @@ body.service-menu-open .worker-content {
   width: auto;
   height: 40px;
   padding: 0 14px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .staf-section-header input[type='date'] {
@@ -2979,8 +3232,8 @@ body.service-menu-open .worker-content {
   box-sizing: border-box;
   padding: 0 12px;
   border: 1px solid rgba(var(--pos-ink), 0.15);
-  border-radius: 8px;
-  font-size: 13px;
+  border-radius: 12px;
+  font-size: 14px;
   background: var(--pos-surface);
   color: var(--pos-text);
   flex-shrink: 0;
@@ -3005,16 +3258,16 @@ body.service-menu-open .worker-content {
 
 .upah-rate-input input {
   width: 90px;
-  font-size: 13px;
+  font-size: 14px;
   padding: 7px 10px;
   border: 1px solid rgba(var(--pos-ink), 0.15);
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--pos-surface);
   color: var(--pos-text);
 }
 
 .upah-rate-input span {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--pos-text-faint);
 }
 
@@ -3113,7 +3366,7 @@ body.service-menu-open .worker-content {
   align-items: center;
   justify-content: center;
   border: none;
-  border-radius: 8px;
+  border-radius: 12px;
   background: transparent;
   cursor: pointer;
 }
@@ -3139,7 +3392,7 @@ body.service-menu-open .worker-content {
 
 .upah-total-present {
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--pos-text-faint);
 }
 
@@ -3148,13 +3401,13 @@ body.service-menu-open .worker-content {
   min-width: 0;
   padding: 14px 16px;
   border: 1px solid var(--pos-border);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--pos-surface);
 }
 
 .upah-detail-title {
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--pos-text);
 }
@@ -3168,7 +3421,7 @@ body.service-menu-open .worker-content {
   justify-content: space-between;
   gap: 12px;
   padding: 5px 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--pos-text);
   font-variant-numeric: tabular-nums;
 }
@@ -3188,7 +3441,7 @@ body.service-menu-open .worker-content {
 .upah-type-toggle {
   display: inline-flex;
   border: 1px solid rgba(var(--pos-ink), 0.15);
-  border-radius: 6px;
+  border-radius: 10px;
   overflow: hidden;
 }
 
@@ -3199,7 +3452,7 @@ body.service-menu-open .worker-content {
   background: var(--pos-surface);
   color: var(--pos-text-muted);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -3225,7 +3478,7 @@ body.service-menu-open .worker-content {
   background: transparent;
   color: var(--pos-red-text);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
 }
 
@@ -3257,7 +3510,7 @@ body.service-menu-open .worker-content {
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 16px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--pos-text-muted);
 }
 
@@ -3267,7 +3520,7 @@ body.service-menu-open .worker-content {
 
 .upah-kasbon-note {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--pos-text-faint);
 }
 
@@ -3276,7 +3529,7 @@ body.service-menu-open .worker-content {
   display: inline-flex;
   padding: 3px;
   margin: 0 0 18px;
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--pos-gray-bg);
   border: 1px solid var(--pos-border);
 }
@@ -3284,10 +3537,10 @@ body.service-menu-open .worker-content {
 .keuangan-tab {
   padding: 8px 16px;
   border: none;
-  border-radius: 8px;
+  border-radius: 12px;
   background: transparent;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--pos-text-muted);
   cursor: pointer;
@@ -3315,7 +3568,7 @@ body.service-menu-open .worker-content {
   flex-direction: column;
   gap: 6px;
   max-width: 360px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--pos-text-muted);
 }
 
@@ -3384,7 +3637,7 @@ body.service-menu-open .worker-content {
 
 .setoran-warning {
   margin-left: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--pos-red-text);
 }
 
@@ -3536,7 +3789,7 @@ body.service-menu-open .worker-content {
   width: 100%;
   margin-bottom: 14px;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--pos-text);
 }
 
@@ -3553,7 +3806,7 @@ body.service-menu-open .worker-content {
 }
 
 .upah-breakdown th {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--pos-text-faint);
 }
@@ -3565,7 +3818,7 @@ body.service-menu-open .worker-content {
 
 .upah-breakdown-empty {
   margin: 0 0 12px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--pos-text-faint);
 }
 
@@ -3583,10 +3836,10 @@ body.service-menu-open .worker-content {
 
 .upah-adjustment-form select,
 .upah-adjustment-form input {
-  font-size: 13px;
+  font-size: 14px;
   padding: 8px 10px;
   border: 1px solid rgba(var(--pos-ink), 0.15);
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--pos-surface);
   color: var(--pos-text);
 }
@@ -3612,7 +3865,7 @@ body.service-menu-open .worker-content {
   gap: 10px;
   padding: 8px 0;
   border-bottom: 1px solid rgba(var(--pos-ink), 0.06);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--pos-text);
 }
 
@@ -3634,7 +3887,7 @@ body.service-menu-open .worker-content {
 
 .upah-adjustment-item .btn-secondary {
   padding: 5px 10px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 @media (max-width: 960px) {
@@ -3644,12 +3897,12 @@ body.service-menu-open .worker-content {
 }
 
 .staff-picker-select {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--pos-text);
   padding: 6px 10px;
   border: 1px solid var(--pos-border);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--pos-surface);
   cursor: pointer;
 }
@@ -3690,8 +3943,8 @@ body.service-menu-open .worker-content {
   justify-content: space-between;
   gap: 10px;
   padding: 5px 0;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--pos-text);
   border-bottom: 1px solid var(--pos-border);
 }
@@ -3705,7 +3958,7 @@ body.service-menu-open .worker-content {
   background: none;
   padding: 0;
   color: var(--pos-text-faint);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1;
   cursor: pointer;
 }
@@ -3715,7 +3968,7 @@ body.service-menu-open .worker-content {
 }
 
 .detail-hint {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--pos-red-text);
   margin-top: 14px;
 }
@@ -3737,7 +3990,12 @@ body.service-menu-open .worker-content {
   }
 
   .stat-cards {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .stat-card:last-child:nth-child(odd) {
+    grid-column: span 2;
   }
 }
 
@@ -3761,12 +4019,7 @@ body.service-menu-open .worker-content {
     max-width: 82vw;
     transform: translateX(-100%);
     box-shadow: 0 0 0 rgba(0, 0, 0, 0);
-    transition:
-      transform 0.22s ease,
-      background-color 0.25s ease,
-      border-color 0.25s ease,
-      color 0.25s ease,
-      box-shadow 0.25s ease;
+    transition: transform 0.2s ease-out;
   }
 
   .app-sidebar.open {
@@ -3794,11 +4047,32 @@ body.service-menu-open .worker-content {
     white-space: nowrap;
   }
 
-  .app-header-name {
-    max-width: 96px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .app-header-user {
+    display: none;
+  }
+
+  .app-sidebar-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: auto;
+    padding: 14px 16px 0;
+    border-top: 1px solid var(--pos-border-soft);
+    font-size: 13px;
+    color: var(--pos-text-muted);
+  }
+
+  .app-sidebar-user-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-wrap: anywhere;
+  }
+
+  /* Growing the rows below means re-laying out the page on every frame. */
+  .expand-wrap {
+    animation: none;
   }
 
   .app-content {
@@ -3853,26 +4127,6 @@ body.service-menu-open .worker-content {
    and translucent text throughout this file.
    ========================================================================= */
 
-:root[data-theme='dark'] .status-diproses,
-:root[data-theme='dark'] .struk-check-pending {
-  background: #4a3a12;
-  color: #f5c76a;
-}
-
-:root[data-theme='dark'] .status-qc {
-  background: #3a2e52;
-  color: #cbb3f0;
-}
-
-:root[data-theme='dark'] .status-selesai {
-  background: #163d2e;
-  color: #7fe3bb;
-}
-
-:root[data-theme='dark'] .rev-bar {
-  background: #33475c;
-}
-
 /* Text with no color of its own inherits :root's legacy --text, a dim gray
    that reads poorly on the dark surfaces. Inside the app, default to the
    real body-text token instead. Light mode is left as it was. */
@@ -3895,18 +4149,19 @@ body.service-menu-open .worker-content {
 }
 
 .theme-toggle-btn {
-  width: 32px;
-  height: 32px;
+  width: 38px;
+  height: 38px;
   flex: none;
   border-radius: 50%;
   border: 1px solid var(--pos-border);
   background: var(--pos-surface);
-  font-size: 14px;
+  font-size: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
+  color: var(--pos-text-muted);
 }
 
 .theme-toggle-btn:hover {
@@ -3953,41 +4208,31 @@ body.service-menu-open .worker-content {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  height: 64px;
-  padding: 0 16px;
+  gap: 6px;
+  height: 60px;
+  padding: 0 12px;
   padding-top: env(safe-area-inset-top);
   box-sizing: content-box;
-  background: var(--pos-surface);
-  border-bottom: 1px solid var(--pos-border);
+  background: var(--pos-bg);
+  border-bottom: none;
 }
 
 .worker-topbar-left {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 7px;
   min-width: 0;
 }
 
 .worker-topbar-title {
-  font-size: 19px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 900;
   letter-spacing: -0.2px;
   color: var(--pos-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.1;
 }
 
-.worker-topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
-}
-
-/* 44px circle, straight from the mockup — also the minimum touch target, so
-   it doubles as the logout control rather than sitting next to one. */
+/* 44px is the minimum touch target. Opens the account menu. */
 .worker-avatar {
   width: 44px;
   height: 44px;
@@ -4003,12 +4248,67 @@ body.service-menu-open .worker-content {
   cursor: pointer;
 }
 
-/* 40px both ways, not just min-height: the toggle is a 32px circle, and
-   stretching only its height turned it into an oval. */
+.worker-topbar .app-sidebar-brand-mark {
+  width: 32px;
+  height: 32px;
+}
+
+.worker-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
 .worker-topbar .theme-toggle-btn {
   width: 40px;
   height: 40px;
-  min-height: 40px;
+}
+
+.worker-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+.worker-menu {
+  position: absolute;
+  top: calc(62px + env(safe-area-inset-top));
+  right: 14px;
+  width: 232px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: 24px;
+  border: 1px solid var(--pos-border);
+  background: var(--pos-surface);
+  box-shadow: 0 5px 0 rgba(var(--pos-ink), 0.1);
+  animation: rise-in 0.15s ease-out;
+}
+
+.worker-menu-name {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.worker-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 14px;
+  background: var(--pos-blue-lighter);
+  color: var(--pos-text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.worker-menu-logout {
+  background: var(--pos-red-bg);
+  color: var(--pos-red-text);
 }
 
 /* ---- content ---- */
@@ -4020,7 +4320,7 @@ body.service-menu-open .worker-content {
   padding: 14px;
   /* Clear the fixed tab bar, and the action bar that sits on top of it, so
      the last card is never trapped underneath. */
-  padding-bottom: calc(160px + env(safe-area-inset-bottom));
+  padding-bottom: calc(168px + env(safe-area-inset-bottom));
   min-width: 0;
 }
 
@@ -4046,24 +4346,42 @@ body.service-menu-open .worker-content {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  min-height: 58px;
+  min-height: 66px;
   text-decoration: none;
   color: var(--pos-text-faint);
-  font-weight: 700;
+  font-weight: 800;
   -webkit-tap-highlight-color: transparent;
 }
 
 .worker-tab.active {
-  color: var(--pos-blue);
+  color: var(--pos-blue-dark);
 }
 
 .worker-tab-icon {
-  width: 23px;
-  height: 23px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 34px;
+  border-radius: 999px;
+  font-size: 18px;
+}
+
+/* New ticket is the thing staff start most, so its tab stands out. */
+.worker-tab:last-child .worker-tab-icon {
+  background: var(--pos-blue-light);
+  color: var(--pos-blue-dark);
+}
+
+.worker-tab.active .worker-tab-icon,
+.worker-tab.active:last-child .worker-tab-icon {
+  background: var(--pos-blue);
+  color: #fff;
+  animation: pop 0.2s ease-out;
 }
 
 .worker-tab-label {
-  font-size: 11.5px;
+  font-size: 13px;
   letter-spacing: 0.2px;
 }
 
@@ -4076,17 +4394,17 @@ body.service-menu-open .worker-content {
 .worker-btn {
   flex: 1;
   min-width: 0;
-  height: 64px;
+  height: 58px;
   padding: 0 18px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   border: none;
-  border-radius: 12px;
+  border-radius: 20px;
   font-family: inherit;
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1;
   text-align: center;
   cursor: pointer;
@@ -4121,11 +4439,11 @@ body.service-menu-open .worker-content {
 /* The square secondary — the mockup's "i". Outline, no lift. */
 .worker-btn-ghost {
   flex: none;
-  width: 64px;
+  width: 58px;
   padding: 0;
-  background: transparent;
-  border: 2px solid rgba(var(--pos-ink), 0.15);
-  color: var(--pos-text-muted);
+  background: var(--pos-blue-lighter);
+  border: none;
+  color: var(--pos-blue-dark);
   font-size: 21px;
 }
 
@@ -4138,12 +4456,12 @@ body.service-menu-open .worker-content {
 .worker-btn-static {
   flex: 1;
   min-width: 0;
-  height: 64px;
+  height: 58px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--pos-green-soft);
   color: var(--pos-green-soft-text);
   border: 2px solid var(--pos-green-solid);
@@ -4162,13 +4480,14 @@ body.service-menu-open .worker-content {
 
 .worker-ui .worker-back-btn {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: 4px;
   min-height: 44px;
   margin: -6px 0 10px -10px;
   padding: 0 12px 0 6px;
   border: none;
-  border-radius: 10px;
+  border-radius: 14px;
   background: none;
   color: var(--pos-text-muted);
   font-family: inherit;
@@ -4211,6 +4530,7 @@ body.service-menu-open .worker-content {
   scrollbar-width: thin;
   scrollbar-color: rgba(var(--pos-ink), 0.25) transparent;
   scroll-snap-type: x proximity;
+  scroll-padding: 0 14px;
   /* Bleed to the screen edges so the row reads as scrollable, while the first
      and last chip still line up with the cards below. */
   margin-left: -14px;
@@ -4234,34 +4554,30 @@ body.service-menu-open .worker-content {
 .worker-chip {
   flex: none;
   scroll-snap-align: start;
-  height: 52px;
-  padding: 0 18px;
+  height: 46px;
+  padding: 0 16px;
   display: flex;
   align-items: center;
   gap: 7px;
-  border-radius: 10px;
-  border: 1px solid rgba(var(--pos-ink), 0.12);
+  border-radius: 999px;
+  border: none;
   background: var(--pos-surface);
   color: var(--pos-text-muted);
   font-family: inherit;
-  font-size: 14.5px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The mockup's active chip is near-black on white. --pos-text is #16181c in
-   light and #f1f2f4 in dark, so pairing it with --pos-surface inverts the
-   chip correctly in both themes instead of going black-on-black. */
 .worker-chip.active {
-  background: var(--pos-text);
-  border-color: var(--pos-text);
-  color: var(--pos-surface);
+  background: var(--pos-blue);
+  color: #fff;
 }
 
 .worker-chip-count {
-  font-size: 13px;
+  font-size: 14px;
   opacity: 0.75;
 }
 
@@ -4277,35 +4593,20 @@ body.service-menu-open .worker-content {
 
 .queue-card {
   background: var(--pos-surface);
-  border: 1px solid rgba(var(--pos-ink), 0.1);
-  /* The 8px stripe that tells you a card's state before you read it. */
-  border-left: 8px solid var(--pos-wait);
-  border-radius: 12px;
+  border: 2px solid transparent;
+  border-radius: 26px;
   overflow: hidden;
-}
-
-.queue-card-diproses {
-  border-left-color: var(--pos-blue);
-}
-
-.queue-card-qc {
-  border-left-color: var(--pos-green-solid);
-}
-
-/* Work done, waiting on payment verification / close. */
-.queue-card-selesai {
-  border-left-color: var(--pos-green-text);
+  animation: rise-in 0.2s ease-out;
 }
 
 .queue-card.overdue {
   border-color: var(--pos-red-text);
-  border-left-color: var(--pos-red-text);
 }
 
 .queue-card-main {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 10px;
   padding: 16px 16px 14px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -4326,13 +4627,12 @@ body.service-menu-open .worker-content {
      heading rather than centring it against the vehicle/plate block. */
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .queue-card-plate {
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 800;
   line-height: 1.1;
   letter-spacing: 0.3px;
   color: var(--pos-text);
@@ -4349,11 +4649,12 @@ body.service-menu-open .worker-content {
   flex-direction: column;
   gap: 3px;
   min-width: 0;
+  flex: 1;
 }
 
 .queue-card-vehicle {
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 20px;
+  font-weight: 900;
   line-height: 1.1;
   letter-spacing: -0.3px;
   color: var(--pos-text);
@@ -4369,6 +4670,123 @@ body.service-menu-open .worker-content {
 
 .queue-card-plate-sub.queue-card-plate-name {
   letter-spacing: -0.1px;
+}
+
+/* Menunggu > Diproses > Selesai: one bar per stage, filled as it goes. */
+.queue-card-stages {
+  list-style: none;
+  margin: 2px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--pos-text-faint);
+}
+
+.queue-card-stages li::before {
+  content: '';
+  display: block;
+  height: 8px;
+  margin-bottom: 5px;
+  border-radius: 999px;
+  background: var(--pos-gray-bg);
+}
+
+.queue-card-stages .done::before {
+  background: var(--pos-wait);
+}
+
+.queue-card-stages .current {
+  color: var(--pos-blue-dark);
+  font-weight: 800;
+}
+
+.queue-card-stages .current::before {
+  background: var(--pos-blue);
+}
+
+/* A vehicle and a helmet on one ticket: a dropdown holding one box per task. */
+.ticket-tasks-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 5px 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--pos-blue-light);
+  color: var(--pos-blue-dark);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ticket-tasks-toggle .service-category-chevron {
+  margin: 0;
+  border-color: currentColor;
+}
+
+.ticket-tasks-toggle.open .service-category-chevron {
+  transform: rotate(-135deg) translate(-2px, -2px);
+}
+
+.ticket-tasks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  animation: rise-in 0.15s ease-out;
+}
+
+.ticket-task {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 2px solid var(--pos-border);
+  border-radius: 20px;
+  background: var(--pos-surface-2);
+}
+
+.ticket-task-name {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--pos-text);
+}
+
+.ticket-task > button,
+.ticket-task > .form-error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.queue-card-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 16px 14px;
+}
+
+.queue-card-tasks .ticket-tasks-toggle {
+  width: 100%;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.antrian-tasks {
+  max-width: 760px;
+  padding: 14px 18px;
+}
+
+.camera-title {
+  text-align: center;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
 }
 
 /* Desk queue table: same pairing inside the Merek cell. */
@@ -4399,8 +4817,8 @@ body.service-menu-open .worker-content {
   flex-wrap: wrap;
   gap: 2px 7px;
   margin-top: -4px;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--pos-text-faint);
 }
 
@@ -4410,10 +4828,10 @@ body.service-menu-open .worker-content {
 }
 
 .queue-card-service {
-  font-size: 15.5px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 700;
   line-height: 1.3;
-  color: rgba(var(--pos-ink), 0.7);
+  color: var(--pos-text);
 }
 
 /* Brand, staff and time on one wrapping line separated by dots rather than
@@ -4422,9 +4840,9 @@ body.service-menu-open .worker-content {
   display: flex;
   flex-wrap: wrap;
   gap: 3px 7px;
-  font-size: 13px;
-  font-weight: 500;
-  color: rgba(var(--pos-ink), 0.62);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pos-text-faint);
 }
 
 .queue-card-meta > span + span::before {
@@ -4459,14 +4877,10 @@ body.service-menu-open .worker-content {
 
 /* Dashed empty state, straight from the mockup. */
 .worker-ui .riwayat-empty {
-  background: var(--pos-surface);
-  border: 1px dashed rgba(var(--pos-ink), 0.18);
-  border-radius: 12px;
+  border-radius: 26px;
   padding: 44px 24px;
-  text-align: center;
+  background: var(--pos-surface);
   font-size: 16px;
-  font-weight: 600;
-  color: rgba(var(--pos-ink), 0.6);
 }
 
 .worker-ui .riwayat-loading {
@@ -4479,17 +4893,13 @@ body.service-menu-open .worker-content {
    Worker UI — shared page overrides
    ========================================================================= */
 
-/* Status pills go uppercase and gain weight, per the mockup. The colour of
-   each status is inherited from the shared .status-* rules above. Uppercase
-   plus letter-spacing makes them noticeably wider, so they have to be told
-   not to break — 'Belum Dibayar' otherwise wraps to two lines inside its
-   own pill. */
+/* 'Belum Dibayar' otherwise wraps to two lines inside its own pill. */
 .worker-ui .status-badge {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  padding: 7px 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 7px 11px;
   white-space: nowrap;
 }
 
@@ -4512,13 +4922,13 @@ body.service-menu-open .worker-content {
 
 /* The 56px h1 from index.css is a desktop hero size. */
 .worker-ui h1 {
-  font-size: 22px;
+  font-size: 24px;
   letter-spacing: -0.3px;
   margin: 0 0 4px;
 }
 
 .worker-ui h2 {
-  font-size: 16px;
+  font-size: 18px;
 }
 
 /* iOS zooms the viewport on focus for any field under 16px. Every desk input
@@ -4550,7 +4960,7 @@ body.service-menu-open .worker-content {
   height: 40px;
   min-height: 40px;
   flex: none;
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .worker-ui .photo-lightbox-close {
@@ -4565,9 +4975,9 @@ body.service-menu-open .worker-content {
 }
 
 .worker-ui .overdue-alert {
-  font-size: 13px;
+  font-size: 14px;
   padding: 13px 15px;
-  border-radius: 12px;
+  border-radius: 18px;
   margin-bottom: 14px;
 }
 
@@ -4593,11 +5003,11 @@ body.service-menu-open .worker-content {
 .worker-ui .service-card {
   padding: 14px 12px;
   min-height: 84px;
-  border-radius: 12px;
+  border-radius: 20px;
 }
 
 .worker-ui .service-card-name {
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
 }
 
@@ -4606,7 +5016,7 @@ body.service-menu-open .worker-content {
   position: static;
   max-height: none;
   padding: 16px 14px;
-  border-radius: 12px;
+  border-radius: 18px;
 }
 
 /* The action bar carries the total and the submit, so the panel's own button
@@ -4621,7 +5031,7 @@ body.service-menu-open .worker-content {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: calc(58px + env(safe-area-inset-bottom));
+  bottom: calc(67px + env(safe-area-inset-bottom));
   z-index: 25;
   display: flex;
   align-items: center;
@@ -4630,7 +5040,6 @@ body.service-menu-open .worker-content {
   padding: 10px 14px;
   background: var(--pos-surface);
   border-top: 1px solid var(--pos-border);
-  box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.08);
 }
 
 .worker-actionbar-summary {
@@ -4640,16 +5049,21 @@ body.service-menu-open .worker-content {
 }
 
 .worker-actionbar-count {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.3px;
   text-transform: uppercase;
   color: var(--pos-text-faint);
 }
 
+.worker-wizard-bar .worker-actionbar-total {
+  font-size: 18px;
+  white-space: nowrap;
+}
+
 .worker-actionbar-total {
-  font-size: 19px;
-  font-weight: 700;
+  font-size: 21px;
+  font-weight: 900;
   color: var(--pos-text);
 }
 
@@ -4660,12 +5074,12 @@ body.service-menu-open .worker-content {
   height: 56px;
   padding: 0 22px;
   border: none;
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--pos-blue);
   color: #fff;
   font-family: inherit;
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 800;
   cursor: pointer;
   box-shadow: 0 3px 0 var(--pos-blue-press);
 }
@@ -4718,7 +5132,7 @@ body.service-menu-open .worker-content {
   justify-content: center;
   border: 1.5px solid rgba(var(--pos-ink), 0.2);
   border-radius: 50%;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -4755,7 +5169,7 @@ body.service-menu-open .worker-content {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  animation: worker-wizard-in 0.18s ease-out both;
+  animation: worker-wizard-in 0.18s ease-out;
 }
 
 @keyframes worker-wizard-in {
@@ -4777,15 +5191,15 @@ body.service-menu-open .worker-content {
 
 .worker-wizard-title {
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 900;
   color: var(--pos-text);
 }
 
 .worker-wizard-subtitle {
   margin: 0;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   line-height: 1.4;
   color: var(--pos-text-muted);
 }
@@ -4798,18 +5212,18 @@ body.service-menu-open .worker-content {
 
 .worker-wizard-card {
   background: var(--pos-surface);
-  border: 1px solid rgba(var(--pos-ink), 0.08);
-  border-radius: 12px;
+  border: none;
+  border-radius: 24px;
   padding: 16px 14px;
 }
 
 .worker-wizard-card-title {
   margin-bottom: 10px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  color: var(--pos-text-faint);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--pos-text);
 }
 
 /* The shared field block brings the desk panel's divider and bottom margin;
@@ -4829,7 +5243,7 @@ body.service-menu-open .worker-content {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--pos-text-muted);
 }
@@ -4841,10 +5255,10 @@ body.service-menu-open .worker-content {
   box-sizing: border-box;
   padding: 12px 13px;
   border: 1px solid rgba(var(--pos-ink), 0.15);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--pos-surface);
   font-family: inherit;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--pos-text);
 }
 
@@ -4881,8 +5295,8 @@ body.service-menu-open .worker-content {
 
 .worker-wizard-review-row dt {
   flex: none;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--pos-text-muted);
 }
 
@@ -4916,20 +5330,20 @@ body.service-menu-open .worker-content {
 
 .worker-wizard-review-qty {
   min-width: 26px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--pos-blue-dark);
 }
 
 .worker-wizard-review-name {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--pos-text);
   overflow-wrap: anywhere;
 }
 
 .worker-wizard-review-price {
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 700;
   color: var(--pos-text);
   white-space: nowrap;
@@ -4955,11 +5369,12 @@ body.service-menu-open .worker-content {
 
 /* Secondary action, but still a 56px thumb target next to the primary. */
 .worker-wizard-back {
+  width: 50px;
   height: 56px;
-  padding: 0 18px;
-  border: 1px solid rgba(var(--pos-ink), 0.15);
-  border-radius: 12px;
-  background: var(--pos-surface);
+  padding: 0;
+  border: none;
+  border-radius: 20px;
+  background: var(--pos-gray-bg);
   color: var(--pos-text);
   font-family: inherit;
   font-size: 15px;
@@ -4973,6 +5388,15 @@ body.service-menu-open .worker-content {
 
 .worker-wizard-bar .worker-actionbar-submit {
   min-width: 104px;
+  padding: 0 16px;
+  font-size: 16px;
+}
+
+.worker-ui .detail-card,
+.worker-ui .struk-card {
+  padding: 22px 18px;
+  border: none;
+  border-radius: 26px;
 }
 
 /* ---- Detail Treatment / Struk ----
@@ -4995,7 +5419,7 @@ body.service-menu-open .worker-content {
 
 .worker-ui .detail-actions .btn-primary {
   height: 60px;
-  border-radius: 12px;
+  border-radius: 18px;
   font-size: 16px;
   font-weight: 700;
   box-shadow: 0 3px 0 var(--pos-blue-press);
@@ -5028,7 +5452,7 @@ body.service-menu-open .worker-content {
 }
 
 .field-invalid-hint {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--pos-red-text);
 }
@@ -5037,7 +5461,7 @@ body.service-menu-open .worker-content {
   color: var(--pos-red-text);
   background: var(--pos-red-bg);
   border: 1px dashed var(--pos-red-text);
-  border-radius: 8px;
+  border-radius: 12px;
 }
 
 .missing-fields-icon {
@@ -5057,10 +5481,10 @@ body.service-menu-open .worker-content {
 .missing-fields-list {
   margin: 0;
   padding: 10px 12px 10px 30px;
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--pos-red-bg);
   color: var(--pos-red-text);
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
   display: flex;
   flex-direction: column;
@@ -5083,7 +5507,7 @@ body.service-menu-open .worker-content {
 .price-mode-toggle {
   display: inline-flex;
   padding: 3px;
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--pos-gray-bg);
   border: 1px solid var(--pos-border);
 }
@@ -5091,10 +5515,10 @@ body.service-menu-open .worker-content {
 .price-mode-option {
   padding: 8px 14px;
   border: none;
-  border-radius: 8px;
+  border-radius: 12px;
   background: transparent;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--pos-text-muted);
   cursor: pointer;
@@ -5112,7 +5536,7 @@ body.service-menu-open .worker-content {
 }
 
 .price-mode-hint {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--pos-text-faint);
 }
 
@@ -5132,7 +5556,7 @@ body.service-menu-open .worker-content {
 .language-toggle {
   display: inline-flex;
   padding: 2px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--pos-gray-bg);
   border: 1px solid var(--pos-border);
   flex: none;
@@ -5142,7 +5566,7 @@ body.service-menu-open .worker-content {
   min-width: 34px;
   padding: 5px 8px;
   border: none;
-  border-radius: 6px;
+  border-radius: 10px;
   background: transparent;
   font-family: inherit;
   font-size: 12px;
@@ -5171,8 +5595,9 @@ body.service-menu-open .worker-content {
 
 /* Phone top bar: a touch target, not a desktop pill. */
 .language-toggle-compact .language-toggle-option {
-  min-width: 38px;
-  min-height: 34px;
+  padding: 0 4px;
+  min-width: 31px;
+  min-height: 36px;
 }
 
 /* Promo eligibility proof (migration 024) — Transaksi Baru summary and
@@ -5184,7 +5609,7 @@ body.service-menu-open .worker-content {
   gap: 8px;
   padding: 10px;
   border: 1px dashed var(--pos-border);
-  border-radius: 8px;
+  border-radius: 12px;
 }
 
 .transaksi-summary .transaksi-promo-proof {
@@ -5198,14 +5623,14 @@ body.service-menu-open .worker-content {
 }
 
 .transaksi-promo-proof-hint {
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .transaksi-promo-proof-img {
   width: 100%;
   max-height: 180px;
   object-fit: contain;
-  border-radius: 8px;
+  border-radius: 12px;
 }
 
 .detail-promo-proof {
@@ -5214,7 +5639,122 @@ body.service-menu-open .worker-content {
   gap: 8px;
 }
 
+/* Detail Transaksi wash photos: up to 10 thumbnails, each with its own
+   delete button, then a full-width add button. The card is at most 480px on
+   any screen, so the photos always sit under the label rather than beside it,
+   in a grid that fills the width: 4 columns on a small phone, 6 at full card
+   width. Thumbnails stay square at any column width. */
+.wash-photo-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.wash-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 10px;
+  /* Room for the delete badges, which overhang each thumbnail's corner. */
+  padding: 6px 6px 0 0;
+}
+
+.wash-photo-item {
+  position: relative;
+  line-height: 0;
+}
+
+.wash-photo-grid .wash-proof-thumb-btn {
+  width: 100%;
+}
+
+.wash-photo-grid .wash-proof-thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.wash-photo-missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--pos-surface-2);
+  color: var(--pos-text-faint);
+}
+
+.wash-photo-empty,
+.wash-photo-add {
+  grid-column: 1 / -1;
+}
+
+.wash-photo-empty {
+  font-size: 13px;
+  color: var(--pos-text-faint);
+}
+
+/* A thumb-sized target, not a chip: this is the main action of the row on a
+   phone. */
+.wash-photo-add {
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.wash-photo-delete {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 2px solid var(--pos-surface, #fff);
+  background: var(--pos-red-text);
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Invisible padding around the badge so a fingertip that lands just off it
+   still counts, without the badge itself covering more of the photo. */
+.wash-photo-delete::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.wash-photo-delete svg {
+  width: 13px;
+  height: 13px;
+}
+
+.wash-photo-delete:disabled {
+  background: var(--pos-text-faint);
+  cursor: not-allowed;
+}
+
 button.wash-proof-btn {
   font: inherit;
   cursor: pointer;
+}
+
+/* Phones set to "remove animations" / battery saver: nothing loops or moves. */
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *,
+  .worker-shell *,
+  .login-screen *,
+  .loading-screen::before,
+  .riwayat-loading::before,
+  .riwayat-empty::before {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .login-bubbles {
+    display: none;
+  }
 }

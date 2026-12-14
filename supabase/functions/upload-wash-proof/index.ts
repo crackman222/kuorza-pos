@@ -2,10 +2,16 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const BUCKET = 'foto_kendaraan'
 
-// Three kinds of proof go through here, all camera-only and all compressed
+// Four kinds of proof go through here, all camera-only and all compressed
 // the same way:
-//   'wash'    (default) — the wash-proof photo; stored at <id>/bukti-cuci and
-//             tracked by a photos row (photo_type 'bukti_cuci')
+//   'wash'    (default) — a wash-proof photo; stored at <id>/bukti-cuci-<uuid>
+//             and tracked by a photos row (photo_type 'bukti_cuci')
+//   'helm'    — the helmet's own wash proof, on a ticket that has a vehicle
+//             too; stored at <id>/bukti-helm-<uuid> (photo_type 'bukti_helm')
+//             Wash and helm photos accumulate: each upload adds one, up to
+//             MAX_WASH_PHOTOS per ticket across both, and can be deleted
+//             again (action=delete) until the ticket is closed. Rows from
+//             before this have the fixed paths <id>/bukti-cuci / bukti-helm.
 //   'promo'   — proof the customer qualifies for the promo price; stored at
 //             <id>/bukti-promo and tracked by a photos row (photo_type
 //             'bukti_promo'). Closing a promo ticket requires it (migration 024)
@@ -15,7 +21,8 @@ const BUCKET = 'foto_kendaraan'
 //             because payments has no UPDATE policy — staff can record a
 //             payment but not edit one afterwards.
 const KINDS = {
-  wash: { path: (id) => `${id}/bukti-cuci`, photoType: 'bukti_cuci' },
+  wash: { path: (id) => `${id}/bukti-cuci-${crypto.randomUUID()}`, photoType: 'bukti_cuci', multi: true },
+  helm: { path: (id) => `${id}/bukti-helm-${crypto.randomUUID()}`, photoType: 'bukti_helm', multi: true },
   promo: { path: (id) => `${id}/bukti-promo`, photoType: 'bukti_promo' },
   payment: { path: (id) => `${id}/bukti-bayar` },
 }
@@ -23,6 +30,13 @@ const KINDS = {
 // Generous enough for a full-resolution phone photo, small enough that one
 // request can't burn through the Tinify quota or the function's memory.
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024
+
+// Mirrors MAX_WASH_PHOTOS in src/api/photos.js and the photos trigger from
+// migration 028, which is what actually holds under concurrent uploads.
+const MAX_WASH_PHOTOS = 10
+const WASH_PHOTO_TYPES = ['bukti_cuci', 'bukti_helm']
+// Once a ticket is closed (or voided) its wash photos are the record.
+const FROZEN_STATUSES = ['closed', 'voided']
 
 // ALLOWED_ORIGIN is optional: set it (`supabase secrets set
 // ALLOWED_ORIGIN=https://your-app.vercel.app`) to restrict which browser
@@ -84,9 +98,10 @@ Deno.serve(async (req) => {
     const form = await req.formData()
     const file = form.get('file')
     const rawTreatmentId = form.get('treatmentId')
+    const action = form.get('action') ?? 'upload'
 
-    if (!(file instanceof File) || !rawTreatmentId) {
-      return jsonResponse({ error: 'file dan treatmentId wajib diisi' }, 400)
+    if (!rawTreatmentId) {
+      return jsonResponse({ error: 'treatmentId wajib diisi' }, 400)
     }
     // treatmentId becomes the storage folder name, so anything but a plain
     // integer could steer the upload to an arbitrary path in the bucket.
@@ -94,6 +109,16 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'treatmentId tidak valid' }, 400)
     }
     const treatmentId = Number(rawTreatmentId)
+
+    if (action === 'delete') {
+      return await deleteWashPhoto(supabaseAdmin, treatmentId, form.get('photoId'))
+    }
+    if (action !== 'upload') {
+      return jsonResponse({ error: 'Aksi tidak valid' }, 400)
+    }
+    if (!(file instanceof File)) {
+      return jsonResponse({ error: 'file dan treatmentId wajib diisi' }, 400)
+    }
 
     const rawKind = form.get('kind') ?? 'wash'
     if (typeof rawKind !== 'string' || !Object.hasOwn(KINDS, rawKind)) {
@@ -111,12 +136,27 @@ Deno.serve(async (req) => {
     // Check before spending a Tinify compression on it.
     const { data: treatment, error: treatmentError } = await supabaseAdmin
       .from('treatments')
-      .select('id')
+      .select('id, status')
       .eq('id', treatmentId)
       .maybeSingle()
     if (treatmentError) throw treatmentError
     if (!treatment) {
       return jsonResponse({ error: 'Transaksi tidak ditemukan' }, 404)
+    }
+
+    if (KINDS[kind].multi) {
+      if (FROZEN_STATUSES.includes(treatment.status)) {
+        return jsonResponse({ error: 'Transaksi sudah ditutup — foto tidak bisa diubah' }, 409)
+      }
+      const { count, error: countError } = await supabaseAdmin
+        .from('photos')
+        .select('id', { count: 'exact', head: true })
+        .eq('treatment_id', treatmentId)
+        .in('photo_type', WASH_PHOTO_TYPES)
+      if (countError) throw countError
+      if ((count ?? 0) >= MAX_WASH_PHOTOS) {
+        return jsonResponse({ error: 'Maksimal 10 foto per transaksi' }, 409)
+      }
     }
 
     // Payment proof attaches to a payment that already exists — the client
@@ -167,8 +207,25 @@ Deno.serve(async (req) => {
 
     const { error: uploadError } = await supabaseAdmin.storage
       .from(BUCKET)
-      .upload(path, compressedBytes, { upsert: true, contentType })
+      .upload(path, compressedBytes, { upsert: !KINDS[kind].multi, contentType })
     if (uploadError) throw uploadError
+
+    if (KINDS[kind].multi) {
+      const { error } = await supabaseAdmin
+        .from('photos')
+        .insert({ treatment_id: treatmentId, image_url: path, photo_type: KINDS[kind].photoType })
+      if (error) {
+        // Refused (e.g. the cap, hit by a concurrent upload) — don't leave the
+        // file behind with nothing pointing at it.
+        await supabaseAdmin.storage.from(BUCKET).remove([path])
+        throw error
+      }
+      return jsonResponse({
+        path,
+        originalSize: shrinkResult.input.size,
+        compressedSize: shrinkResult.output.size,
+      })
+    }
 
     if (kind === 'payment') {
       const { error } = await supabaseAdmin
@@ -215,6 +272,62 @@ Deno.serve(async (req) => {
       compressedSize: shrinkResult.output.size,
     })
   } catch (err) {
-    return jsonResponse({ error: err instanceof Error ? err.message : 'Terjadi kesalahan' }, 500)
+    const message = err instanceof Error ? err.message : err?.message
+    return jsonResponse({ error: message || 'Terjadi kesalahan' }, 500)
   }
 })
+
+// Removes one wash/helm photo: its photos row and its file, so a deleted shot
+// stops costing storage. Only while the ticket is still open, and a finished
+// ('selesai') ticket keeps at least one photo per type, since that photo is
+// what let it finish. Same rules as the photos trigger from migration 028.
+async function deleteWashPhoto(supabaseAdmin, treatmentId, rawPhotoId) {
+  if (typeof rawPhotoId !== 'string' || !/^\d+$/.test(rawPhotoId)) {
+    return jsonResponse({ error: 'photoId tidak valid' }, 400)
+  }
+
+  const { data: photo, error: photoError } = await supabaseAdmin
+    .from('photos')
+    .select('id, treatment_id, photo_type, image_url')
+    .eq('id', Number(rawPhotoId))
+    .maybeSingle()
+  if (photoError) throw photoError
+  if (!photo || photo.treatment_id !== treatmentId || !WASH_PHOTO_TYPES.includes(photo.photo_type)) {
+    return jsonResponse({ error: 'Foto tidak ditemukan' }, 404)
+  }
+
+  const { data: treatment, error: treatmentError } = await supabaseAdmin
+    .from('treatments')
+    .select('status')
+    .eq('id', treatmentId)
+    .single()
+  if (treatmentError) throw treatmentError
+  if (FROZEN_STATUSES.includes(treatment.status)) {
+    return jsonResponse({ error: 'Transaksi sudah ditutup — foto tidak bisa diubah' }, 409)
+  }
+  if (treatment.status === 'selesai') {
+    const { count, error } = await supabaseAdmin
+      .from('photos')
+      .select('id', { count: 'exact', head: true })
+      .eq('treatment_id', treatmentId)
+      .eq('photo_type', photo.photo_type)
+    if (error) throw error
+    if ((count ?? 0) <= 1) {
+      return jsonResponse({ error: 'Foto terakhir tidak bisa dihapus setelah transaksi selesai' }, 409)
+    }
+  }
+
+  const { error: deleteError } = await supabaseAdmin.from('photos').delete().eq('id', photo.id)
+  if (deleteError) throw deleteError
+
+  // The row is gone either way; a file that fails to delete is only wasted
+  // space, not a broken ticket, so it doesn't fail the request.
+  const { error: removeError } = await supabaseAdmin.storage.from(BUCKET).remove([photo.image_url])
+  if (removeError) console.error('Gagal menghapus file foto:', photo.image_url, removeError)
+
+  await supabaseAdmin
+    .from('treatment_logs')
+    .insert({ treatment_id: treatmentId, action: 'wash photo deleted' })
+
+  return jsonResponse({ deleted: photo.id })
+}

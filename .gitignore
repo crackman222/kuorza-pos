@@ -24,11 +24,13 @@ dist-ssr
 *.sln
 *.sw?
 
+# Env files — any name/copy of them. Only .env.example is allowed in git.
 .env
-.env.local
-.env.*.local
-.env.development
-.env.production
+.env.*
+*.env
+env.txt
+env*.txt
+!.env.example
 .mcp.json
 
 # Claude Code local settings (may contain machine-specific config)

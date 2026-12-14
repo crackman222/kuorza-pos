@@ -152,8 +152,8 @@ function ServiceWageSection({ services, rates, loading, onChanged, onError }) {
                 {isOpen && (
                   <div id={panelId} className="riwayat-table upah-rate-table katalog-category-panel">
                     <div className="riwayat-table-row riwayat-table-head">
-                      <span>Layanan</span>
-                      <span>Upah</span>
+                      <span>{t('Layanan')}</span>
+                      <span>{t('Upah')}</span>
                       <span></span>
                     </div>
                     {group.services.map((service) => {
@@ -183,7 +183,7 @@ function ServiceWageSection({ services, rates, loading, onChanged, onError }) {
 }
 
 function ServiceWageRow({ service, currentWage, onChanged, onError }) {
-  const { t } = useLanguage()
+  const { t, tService } = useLanguage()
   const [value, setValue] = useState(String(currentWage))
   const [busy, setBusy] = useState(false)
   const dirty = value !== '' && Math.round(Number(value)) !== currentWage
@@ -208,7 +208,7 @@ function ServiceWageRow({ service, currentWage, onChanged, onError }) {
 
   return (
     <div className="riwayat-table-row upah-rate-row">
-      <span className="riwayat-plate">{service.name}</span>
+      <span className="riwayat-plate">{tService(service.name)}</span>
       <span className="upah-rate-input">
         <span>Rp</span>
         <input
@@ -219,7 +219,7 @@ function ServiceWageRow({ service, currentWage, onChanged, onError }) {
           value={value}
           onChange={(e) => setValue(e.target.value)}
           disabled={busy}
-          aria-label={t('Upah {name}', { name: service.name })}
+          aria-label={t('Upah {name}', { name: tService(service.name) })}
         />
       </span>
       <span className="staf-row-actions">
@@ -799,7 +799,7 @@ function KasbonRepaymentForm({ row, date, onSaved, onError }) {
 // they washed that day, their share of the sale value of those lines, and
 // their share of the wage — a wash shared by several staff is split evenly.
 function ServiceBreakdown({ rows }) {
-  const { t } = useLanguage()
+  const { t, tService } = useLanguage()
   if (rows.length === 0) {
     return <p className="upah-breakdown-empty">{t('Belum ada layanan dikerjakan pada tanggal ini')}</p>
   }
@@ -819,7 +819,7 @@ function ServiceBreakdown({ rows }) {
       <tbody>
         {rows.map((r) => (
           <tr key={r.serviceName}>
-            <td>{r.serviceName}</td>
+            <td>{tService(r.serviceName)}</td>
             <td>
               {r.count}
               {r.sharedCount > 0 && (

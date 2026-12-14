@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { searchTreatments, getTreatmentsInRange, getWashProofPhoto, getWashProofSignedUrl } from '../api'
+import { searchTreatments, getTreatmentsInRange, getWashProofPhotos } from '../api'
 import { parseStaffNames } from '../lib/staffNames'
 import { formatRupiah, formatDateTime } from '../lib/format'
 import { getPeriodRange, formatPeriodLabel } from '../lib/dateRange'
@@ -35,18 +35,18 @@ const STATUS_LABELS = {
 }
 
 // A history row that expands in place instead of navigating away: shows who
-// washed and QC'd the ticket, the wash-proof photo, and links on to the
-// receipt and the full treatment page. The photo is only fetched the first
+// washed and QC'd the ticket, the wash-proof photos, and links on to the
+// receipt and the full treatment page. The photos are only fetched the first
 // time the row is opened, not for every row in the list.
 function RiwayatRow({ treatment: row, expanded, onToggle }) {
-  const { t } = useLanguage()
-  const [photoUrl, setPhotoUrl] = useState(null)
+  const { t, tService, tItems } = useLanguage()
+  const [photos, setPhotos] = useState([])
   const [photoState, setPhotoState] = useState('idle') // idle (not fetched yet) | done | error
 
   useEffect(() => {
     if (!expanded || photoState !== 'idle') return
-    getWashProofPhoto(row.id)
-      .then(async (path) => setPhotoUrl(path ? await getWashProofSignedUrl(path) : null))
+    getWashProofPhotos(row.id)
+      .then(setPhotos)
       .then(() => setPhotoState('done'))
       .catch(() => setPhotoState('error'))
   }, [expanded, photoState, row.id])
@@ -69,8 +69,8 @@ function RiwayatRow({ treatment: row, expanded, onToggle }) {
           }
         }}
       >
-        <span className="riwayat-service">{row.serviceSummary || '-'}</span>
-        <span>{row.treatment_type || '-'}</span>
+        <span className="riwayat-service">{tItems(row.treatment_items) || '-'}</span>
+        <span>{tService(row.treatment_type) || '-'}</span>
         <span>{formatDateTime(row.created_at)}</span>
         <span className={`status-badge status-${row.status}`}>{t(STATUS_LABELS[row.status] || row.status)}</span>
         <span className={`status-badge ${row.isPaid ? 'status-closed' : 'status-created'}`}>
@@ -103,14 +103,25 @@ function RiwayatRow({ treatment: row, expanded, onToggle }) {
           <div className="riwayat-expand-photo">
             {photoState === 'idle' && <p className="riwayat-loading">{t('Memuat foto...')}</p>}
             {photoState === 'error' && <p className="form-error">{t('Gagal memuat foto')}</p>}
-            {photoState === 'done' && !photoUrl && (
+            {photoState === 'done' && photos.length === 0 && (
               <p className="upah-breakdown-empty">{t('Belum ada foto bukti cuci')}</p>
             )}
-            {photoUrl && (
-              <a href={photoUrl} target="_blank" rel="noreferrer">
-                <img src={photoUrl} alt={t('Bukti foto cuci')} className="riwayat-expand-image" />
-              </a>
-            )}
+            {row.tasks.map((task) => {
+              const taskPhotos = photos.filter((photo) => photo.photoType === task.photoType && photo.url)
+              if (!taskPhotos.length) return null
+              return (
+                <div key={task.key} className="riwayat-photo-group">
+                  {row.tasks.length > 1 && <span>{t(task.label)}</span>}
+                  <div className="riwayat-photo-grid">
+                    {taskPhotos.map((photo) => (
+                      <a key={photo.id} href={photo.url} target="_blank" rel="noreferrer">
+                        <img src={photo.url} alt={t(task.label)} className="riwayat-expand-image" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
           </div>
         </div>
         </div>
@@ -236,8 +247,8 @@ export default function RiwayatTransaksi() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari plat, kode, nama, merek... (staff:budi merek:cbr)"
-            title="Filter: staff:, merek:, plat:, kode:, nama:, cuci:, qc:, pic: — pakai tanda kutip untuk spasi, mis. nama:&quot;budi santoso&quot;"
+            placeholder={t('Cari plat, kode, nama, merek... (staff:budi merek:cbr)')}
+            title={t('Filter: staff:, merek:, plat:, kode:, nama:, cuci:, qc:, pic: — pakai tanda kutip untuk spasi, mis. nama:"budi santoso"')}
           />
           <button type="submit">{t('Cari')}</button>
         </form>

@@ -44,10 +44,12 @@ with no English entry simply shows in Indonesian. Placeholders are
 - Service names are the one exception: in English mode they're translated
   for display with `tService()` (`translateServiceName()` in
   `src/lib/i18n.js`) — the vehicle prefix (Motor/Mobil/Helm), "Ojek Online",
-  and the five old generic names matched whole. What's saved to
+  and older names ("Cuci Mobil", "Poles Body"). What's saved to
   `treatment_items.service_name` stays the stored Indonesian name. A new
   service that doesn't follow the "Vehicle Treatment - Size" naming shows as
-  stored. Currently applied on Transaksi Baru only
+  stored. Applied everywhere a service is shown: use `tItem(item)` /
+  `tItems(items)` for saved ticket lines (they leave shelf items alone) and
+  `tService(name)` for a bare service name
 
 Code — variable names, function names, comments — stays in English.
 
@@ -240,7 +242,15 @@ One row per payment, linked to a treatment.
 - paid_at timestamptz
 
 ### `photos`
-Vehicle/payment photos linked to a treatment. Not yet used in the UI.
+Proof photos linked to a treatment: `bukti_cuci` (wash), `bukti_promo`, and
+`bukti_helm`. Wash and helm photos accumulate — up to 10 per ticket across
+both (`MAX_WASH_PHOTOS`), each upload its own row and storage path, deletable
+on Detail Transaksi until the ticket is closed/voided; a `selesai` ticket keeps
+its last photo of each type (migration 028). Promo proof stays one per ticket. The last one exists only on a ticket
+with both a vehicle and a helmet: that ticket shows as two tasks in the queue,
+each with its own photo, and can't finish until both are in
+(`getTicketTasks()` in `src/lib/ticketTasks.js`). Crew, status and payment stay
+shared. Needs the `helm` kind in the deployed `upload-wash-proof` function.
 - id bigint PK
 - treatment_id bigint FK → treatments.id
 - image_url text
@@ -613,6 +623,11 @@ All SQL migrations have been run against the Supabase project in order:
   transaction. Tickets are created at normal price (client sends 'normal');
   the manual discount is gone from the UI (old tickets keep theirs). The
   promo proof photo is taken in `PaymentModal`. Applied to dev; prod pending
+- 028_multiple_wash_photos — `photos_enforce_wash_photo_rules` trigger: max 10
+  `bukti_cuci`/`bukti_helm` photos per ticket, no insert/delete once the
+  ticket is closed/voided, a `selesai` ticket keeps its last photo per type.
+  `upload-wash-proof` checks the same before compressing and handles
+  `action=delete` (removes the row and the storage file). Not yet applied
 
 ### Bonus mileage (no migration)
 

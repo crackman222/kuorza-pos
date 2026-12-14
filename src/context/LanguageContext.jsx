@@ -5,6 +5,8 @@ import {
   readStoredLanguage,
   setCurrentLanguage,
   translate,
+  translateItemName,
+  translateItemSummary,
   translateServiceName,
 } from '../lib/i18n'
 
@@ -40,6 +42,9 @@ export function LanguageProvider({ children }) {
       t: (text, vars) => translate(text, vars, language),
       // Service names from the database — see translateServiceName.
       tService: (name) => translateServiceName(name, language),
+      // Saved ticket lines: one line's name, or all of them joined.
+      tItem: (item) => translateItemName(item, language),
+      tItems: (items) => translateItemSummary(items, language),
     }),
     [language, setLanguage, toggleLanguage]
   )

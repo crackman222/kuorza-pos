@@ -6,7 +6,7 @@ import { startCameraStream, stopCameraStream, captureFrame, describeCameraError 
 // either keep it (onCapture receives a File) or retake. Camera only — there
 // is no "pick a file" escape hatch, so wash proof is always a live photo. A
 // camera failure shows its reason here and the sheet closes via onClose.
-export function CameraCapture({ onCapture, onClose }) {
+export function CameraCapture({ title, onCapture, onClose }) {
   const { t } = useLanguage()
   const videoRef = useRef(null)
   const streamRef = useRef(null)
@@ -75,6 +75,7 @@ export function CameraCapture({ onCapture, onClose }) {
 
   return (
     <div className="camera-sheet" role="dialog" aria-modal="true" aria-label={t('Ambil foto')}>
+      {title && <p className="camera-title">{t(title)}</p>}
       <div className="camera-stage">
         {shot ? (
           <img src={shot.url} alt={t('Hasil foto')} className="camera-preview" />

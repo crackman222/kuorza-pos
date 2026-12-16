@@ -140,6 +140,7 @@ export const en = {
   "Ambil Foto": "Take Photo",
   "Kamera belum siap": "Camera not ready yet",
   "Gagal mengambil foto": "Failed to take the photo",
+  "Coba Lagi": "Try Again",
   "Akses kamera ditolak — izinkan kamera di pengaturan browser": "Camera access denied — allow the camera in your browser settings",
   "Kamera tidak ditemukan di perangkat ini": "No camera found on this device",
   "Kamera sedang dipakai aplikasi lain": "The camera is being used by another app",
